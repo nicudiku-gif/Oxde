@@ -228,7 +228,7 @@ jobs:
           dotnet work/cpp2il-bin/Cpp2IL.dll \
             --game-path work/main/assets/bin/Data \
             --force-binary-path work/metadata/libil2cpp.so \
-            --force-metadata-path work/main/assets/bin/Data/Managed/Metadata/global-metadata.dat \
+            --force-metadata-path work/metadata/com.catsbit.oxidesurvivalisland-metadata.dat \
             --force-unity-version "$UNITY_VERSION" \
             --output-as dummydll \
             --output-to work/cpp2il-out >> work/report/il2cpp-recovery.txt 2>&1
