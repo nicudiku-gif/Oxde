@@ -1,0 +1,58 @@
+name: Inspect Oxde draft asset
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download draft release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          curl -fL \
+            -H "Accept: application/octet-stream" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${{ github.repository }}/releases/assets/918237732" \
+            -o work/oxde-upload.zip
+          ls -lh work/oxde-upload.zip
+          sha256sum work/oxde-upload.zip | tee work/SHA256.txt
+
+      - name: Inspect archive and APK contents
+        run: |
+          set -euo pipefail
+          unzip -l work/oxde-upload.zip | tee work/archive-list.txt
+          mkdir -p work/unpacked
+          unzip -q work/oxde-upload.zip -d work/unpacked
+          find work/unpacked -type f -iname '*.apk' -print | tee work/apk-files.txt
+          while IFS= read -r apk; do
+            [ -n "$apk" ] || continue
+            echo "===== $apk =====" | tee -a work/apk-inspection.txt
+            file "$apk" | tee -a work/apk-inspection.txt
+            sha256sum "$apk" | tee -a work/apk-inspection.txt
+            unzip -l "$apk" | head -n 100 | tee -a work/apk-inspection.txt
+          done < work/apk-files.txt
+          {
+            echo "Archive inspection completed."
+            echo "APK count: $(wc -l < work/apk-files.txt)"
+          } | tee work/summary.txt
+
+      - name: Upload inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: oxde-inspection-report
+          path: |
+            work/SHA256.txt
+            work/archive-list.txt
+            work/apk-files.txt
+            work/apk-inspection.txt
+            work/summary.txt
+          if-no-files-found: error
+          retention-days: 7
