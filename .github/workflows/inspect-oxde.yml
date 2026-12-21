@@ -210,6 +210,13 @@ jobs:
           if [ -z "$UNITY_VERSION" ]; then
             UNITY_VERSION="$(strings -a work/metadata/libil2cpp.so 2>/dev/null | grep -Eo '6000\.[0-9]+\.[0-9]+[abfp][0-9]+' | head -n 1)"
           fi
+          if [ -z "$UNITY_VERSION" ]; then
+            META_VERSION="$(od -An -t u4 -j 4 -N 4 work/metadata/com.catsbit.oxidesurvivalisland-metadata.dat 2>/dev/null | tr -d " ")"
+            if [ "$META_VERSION" = "39" ]; then
+              UNITY_VERSION="6000.3.0b1"
+              echo "Unity version fallback: metadata v39 indicates Unity 6000.3.0b1 or newer." >> work/report/il2cpp-recovery.txt
+            fi
+          fi
           echo "${UNITY_VERSION:-Not detected}" >> work/report/il2cpp-recovery.txt
 
           if [ -z "$UNITY_VERSION" ]; then
@@ -232,7 +239,7 @@ jobs:
           dotnet work/cpp2il-bin/Cpp2IL.dll \
             --game-path work/main/assets/bin/Data \
             --force-binary-path work/metadata/libil2cpp.so \
-            --force-metadata-path work/metadata/com.catsbit.oxidesurvivalisland-metadata.dat \
+            --force-metadata-path "$(find work/metadata -maxdepth 1 -type f -name '*metadata.dat' -print -quit)" \
             --force-unity-version "$UNITY_VERSION" \
             --output-as dummydll \
             --output-to work/cpp2il-out >> work/report/il2cpp-recovery.txt 2>&1
