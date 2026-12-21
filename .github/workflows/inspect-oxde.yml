@@ -118,6 +118,7 @@ jobs:
 
           ABI="work/unpacked/config.armeabi_v7a.apk"
           unzip -p "$ABI" lib/armeabi-v7a/libil2cpp.so > work/metadata/libil2cpp.so
+          unzip -p "$ABI" lib/armeabi-v7a/libunity.so > work/metadata/libunity.so 2>/dev/null || true
           strings -a -n 5 work/metadata/libil2cpp.so > work/metadata/il2cpp-strings.txt
           for f in work/metadata/*metadata.dat; do
             [ -f "$f" ] || continue
