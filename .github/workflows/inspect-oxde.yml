@@ -1,4 +1,4 @@
-name: Inspect Oxde draft asset
+name: Inspect Oxde internals
 
 on:
   workflow_dispatch:
@@ -10,64 +10,69 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - name: Download draft release asset
+      - name: Download published release asset
         env:
           GH_TOKEN: ${{ secrets.OXDE_TOKEN }}
         run: |
           set -euo pipefail
-          test -n "$GH_TOKEN"
           mkdir -p work
-          code=$(curl --silent --show-error \
-            -D work/response-headers.txt \
-            -o work/response-body \
-            -w "%{http_code}" \
+          curl --fail --show-error --location \
             -H "Accept: application/octet-stream" \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/${{ github.repository }}/releases/assets/918237732")
-          echo "GitHub asset endpoint HTTP status: $code"
-          if [ "$code" = "302" ]; then
-            download_url=$(awk 'BEGIN{IGNORECASE=1} /^location:/ {sub(/\r$/, "", $2); print $2}' work/response-headers.txt | tail -n 1)
-            test -n "$download_url"
-            curl --fail --show-error --location "$download_url" -o work/oxde-upload.zip
-          elif [ "$code" = "200" ]; then
-            mv work/response-body work/oxde-upload.zip
-          else
-            echo "GitHub API response:"
-            cat work/response-body
-            exit 1
-          fi
-          ls -lh work/oxde-upload.zip
+            "https://api.github.com/repos/${{ github.repository }}/releases/assets/918237732" \
+            -o work/oxde-upload.zip
           sha256sum work/oxde-upload.zip | tee work/SHA256.txt
+          unzip -q work/oxde-upload.zip -d work/unpacked
 
-      - name: Inspect archive and APK contents
+      - name: Analyze manifests, Unity metadata and endpoint indicators
         run: |
           set -euo pipefail
-          unzip -l work/oxde-upload.zip | tee work/archive-list.txt
-          mkdir -p work/unpacked
-          unzip -q work/oxde-upload.zip -d work/unpacked
-          find work/unpacked -type f -iname '*.apk' -print | tee work/apk-files.txt
-          while IFS= read -r apk; do
-            [ -n "$apk" ] || continue
-            echo "===== $apk =====" | tee -a work/apk-inspection.txt
-            file "$apk" | tee -a work/apk-inspection.txt
-            sha256sum "$apk" | tee -a work/apk-inspection.txt
-            unzip -l "$apk" | head -n 100 | tee -a work/apk-inspection.txt
-          done < work/apk-files.txt
-          {
-            echo "Archive inspection completed."
-            echo "APK count: $(wc -l < work/apk-files.txt)"
-          } | tee work/summary.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apktool
+          mkdir -p work/main work/data work/report
+          MAIN="work/unpacked/com.catsbit.oxidesurvivalisland.apk"
+          DATA="work/unpacked/UnityDataAssetPack.apk"
+          apktool d -f -s "$MAIN" -o work/main >/dev/null
+          apktool d -f -s "$DATA" -o work/data >/dev/null
 
-      - name: Upload inspection report
+          {
+            echo "=== APP MANIFEST ==="
+            sed -n '1,240p' work/main/AndroidManifest.xml
+            echo
+            echo "=== UNITY SERVICES CONFIG ==="
+            find work/data -type f -iname '*json' -maxdepth 8 -print
+            find work/data -type f -iname '*json' -maxdepth 8 -exec sh -c 'echo "--- $1"; sed -n "1,240p" "$1"' _ {} \;
+            echo
+            echo "=== ADDRESSABLES / ASSETBUNDLE INDEX ==="
+            find work/data -type f | grep -Ei 'catalog|addressable|\.hash$|\.json$|\.xml$' | head -n 300
+            echo
+            echo "=== SERVER / NETWORK RELATED FILE NAMES ==="
+            find work/main work/data -type f | grep -Ei 'network|server|firebase|photon|mirror|socket|api|config|remoteconfig|dissonance|voice' | head -n 300
+          } > work/report/manifest-and-unity.txt
+
+          unzip -p "$MAIN" lib/armeabi-v7a/libil2cpp.so > work/report/libil2cpp.so
+          strings -a -n 7 work/report/libil2cpp.so > work/report/il2cpp-strings.txt
+          grep -Eio 'https?://[^[:space:]"<>]+' work/report/il2cpp-strings.txt | sort -u | head -n 500 > work/report/urls.txt || true
+          grep -Ei 'firebase|photon|playfab|nakama|mirror|fishnet|unity services|cloud code|relay|matchmaker|server|websocket|wss?://' work/report/il2cpp-strings.txt | head -n 1500 > work/report/network-indicators.txt || true
+          grep -Eio '[A-Za-z0-9._-]+\.(workers\.dev|cloudfunctions\.net|firebaseio\.com|googleapis\.com|playfabapi\.com|photonengine\.io|unity3d\.com|catsbit\.com)' work/report/il2cpp-strings.txt | sort -u > work/report/domains.txt || true
+          rm -f work/report/libil2cpp.so work/report/il2cpp-strings.txt
+
+          {
+            echo "Archive SHA256:"
+            cat work/SHA256.txt
+            echo
+            echo "Main APK manifest parsed: yes"
+            echo "Unity data pack parsed: yes"
+            echo "IL2CPP strings scanned: yes"
+            echo "Extracted URLs: $(wc -l < work/report/urls.txt)"
+            echo "Domain candidates: $(wc -l < work/report/domains.txt)"
+          } > work/report/summary.txt
+
+      - name: Upload technical report
         uses: actions/upload-artifact@v4
         with:
-          name: oxde-inspection-report
-          path: |
-            work/SHA256.txt
-            work/archive-list.txt
-            work/apk-files.txt
-            work/apk-inspection.txt
-            work/summary.txt
+          name: oxde-deep-inspection
+          path: work/report/
           if-no-files-found: error
           retention-days: 7
