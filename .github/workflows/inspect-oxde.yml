@@ -51,7 +51,8 @@ jobs:
             find work/main work/data -type f | grep -Ei 'network|server|firebase|photon|mirror|socket|api|config|remoteconfig|dissonance|voice' | head -n 300
           } > work/report/manifest-and-unity.txt
 
-          unzip -p "$MAIN" lib/armeabi-v7a/libil2cpp.so > work/report/libil2cpp.so
+          ABI="work/unpacked/config.armeabi_v7a.apk"
+          unzip -p "$ABI" lib/armeabi-v7a/libil2cpp.so > work/report/libil2cpp.so
           strings -a -n 7 work/report/libil2cpp.so > work/report/il2cpp-strings.txt
           grep -Eio 'https?://[^[:space:]"<>]+' work/report/il2cpp-strings.txt | sort -u | head -n 500 > work/report/urls.txt || true
           grep -Ei 'firebase|photon|playfab|nakama|mirror|fishnet|unity services|cloud code|relay|matchmaker|server|websocket|wss?://' work/report/il2cpp-strings.txt | head -n 1500 > work/report/network-indicators.txt || true
