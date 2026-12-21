@@ -230,7 +230,7 @@ jobs:
             exit 0
           fi
 
-          dotnet publish work/Cpp2IL/Cpp2IL/Cpp2IL.csproj -c Release -f net10.0 -p:SelfContained=false -p:UseAppHost=false -p:PublishSingleFile=false -o work/cpp2il-bin >> work/report/il2cpp-recovery.txt 2>&1
+          dotnet publish work/Cpp2IL/Cpp2IL/Cpp2IL.csproj -c Release -f net10.0 -p:SelfContained=false -p:UseAppHost=false -p:PublishSingleFile=false -p:PublishTrimmed=false -o work/cpp2il-bin >> work/report/il2cpp-recovery.txt 2>&1
           BUILD_STATUS=$?
           if [ "$BUILD_STATUS" -ne 0 ]; then
             echo "Cpp2IL build failed; see log above." >> work/report/il2cpp-recovery.txt
