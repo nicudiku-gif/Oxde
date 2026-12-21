@@ -171,7 +171,7 @@ jobs:
             echo "Raw credentials included in report: no"
           } > work/report/summary.txt
 
-          rm -f work/metadata/libil2cpp.so work/metadata/il2cpp-strings.txt
+          rm -f work/metadata/il2cpp-strings.txt
       - name: Set up .NET SDK for IL2CPP metadata recovery
         uses: actions/setup-dotnet@v4
         with:
@@ -185,9 +185,12 @@ jobs:
           echo "=== IL2CPP METADATA VERSION ===" > work/report/il2cpp-recovery.txt
           python3 - <<'PY' >> work/report/il2cpp-recovery.txt
           import struct
-          p = "work/main/assets/bin/Data/Managed/Metadata/global-metadata.dat"
+          from pathlib import Path
+          candidates = list(Path("work/metadata").glob("*metadata.dat"))
           try:
-              b = open(p, "rb").read(8)
+              p = candidates[0]
+              b = p.read_bytes()[:8]
+              print("Metadata file:", p.name)
               print("Magic:", b[:4].hex())
               print("Metadata version:", struct.unpack("<I", b[4:8])[0])
           except Exception as e:
@@ -195,7 +198,11 @@ jobs:
           PY
           echo >> work/report/il2cpp-recovery.txt
           echo "=== UNITY ENGINE VERSION ===" >> work/report/il2cpp-recovery.txt
-          UNITY_VERSION="$(strings -a work/main/assets/bin/Data/globalgamemanagers 2>/dev/null | grep -Eo '20[0-9]{2}\.[0-9]+\.[0-9]+[abfp][0-9]+' | head -n 1)"
+          GM="$(find work/main work/data -type f -name globalgamemanagers -print -quit)"
+          UNITY_VERSION=""
+          if [ -n "$GM" ]; then
+            UNITY_VERSION="$(strings -a "$GM" 2>/dev/null | grep -Eo '20[0-9]{2}\.[0-9]+\.[0-9]+[abfp][0-9]+' | head -n 1)"
+          fi
           echo "${UNITY_VERSION:-Not detected}" >> work/report/il2cpp-recovery.txt
 
           if [ -z "$UNITY_VERSION" ]; then
