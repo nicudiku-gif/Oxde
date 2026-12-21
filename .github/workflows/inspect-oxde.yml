@@ -172,6 +172,86 @@ jobs:
           } > work/report/summary.txt
 
           rm -f work/metadata/libil2cpp.so work/metadata/il2cpp-strings.txt
+      - name: Set up .NET SDK for IL2CPP metadata recovery
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Attempt recovery of managed game types
+        continue-on-error: true
+        run: |
+          set +e
+          mkdir -p work/cpp2il-bin work/cpp2il-out
+          echo "=== IL2CPP METADATA VERSION ===" > work/report/il2cpp-recovery.txt
+          python3 - <<'PY' >> work/report/il2cpp-recovery.txt
+          import struct
+          p = "work/main/assets/bin/Data/Managed/Metadata/global-metadata.dat"
+          try:
+              b = open(p, "rb").read(8)
+              print("Magic:", b[:4].hex())
+              print("Metadata version:", struct.unpack("<I", b[4:8])[0])
+          except Exception as e:
+              print("Metadata header unavailable:", type(e).__name__)
+          PY
+          echo >> work/report/il2cpp-recovery.txt
+          echo "=== UNITY ENGINE VERSION ===" >> work/report/il2cpp-recovery.txt
+          UNITY_VERSION="$(strings -a work/main/assets/bin/Data/globalgamemanagers 2>/dev/null | grep -Eo '20[0-9]{2}\.[0-9]+\.[0-9]+[abfp][0-9]+' | head -n 1)"
+          echo "${UNITY_VERSION:-Not detected}" >> work/report/il2cpp-recovery.txt
+
+          if [ -z "$UNITY_VERSION" ]; then
+            echo "Skipped recovery: Unity version could not be detected safely." >> work/report/il2cpp-recovery.txt
+            exit 0
+          fi
+
+          git clone --depth 1 --branch development https://github.com/SamboyCoding/Cpp2IL.git work/Cpp2IL >> work/report/il2cpp-recovery.txt 2>&1
+          if [ $? -ne 0 ]; then
+            echo "Could not download Cpp2IL development source." >> work/report/il2cpp-recovery.txt
+            exit 0
+          fi
+
+          dotnet publish work/Cpp2IL/Cpp2IL/Cpp2IL.csproj -c Release -f net10.0 -o work/cpp2il-bin >> work/report/il2cpp-recovery.txt 2>&1
+          if [ $? -ne 0 ]; then
+            echo "Cpp2IL build failed; see log above." >> work/report/il2cpp-recovery.txt
+            exit 0
+          fi
+
+          dotnet work/cpp2il-bin/Cpp2IL.dll \
+            --game-path work/main/assets/bin/Data \
+            --force-binary-path work/metadata/libil2cpp.so \
+            --force-metadata-path work/main/assets/bin/Data/Managed/Metadata/global-metadata.dat \
+            --force-unity-version "$UNITY_VERSION" \
+            --output-as dummydll \
+            --output-to work/cpp2il-out >> work/report/il2cpp-recovery.txt 2>&1
+          DUMP_STATUS=$?
+          echo >> work/report/il2cpp-recovery.txt
+          echo "Cpp2IL exit code: $DUMP_STATUS" >> work/report/il2cpp-recovery.txt
+
+          find work/cpp2il-out -type f -printf '%P %s bytes\n' 2>/dev/null | head -n 300 > work/report/recovered-assembly-files.txt
+          find work/cpp2il-out -type f -name '*.dll' -print0 2>/dev/null | while IFS= read -r -d '' dll; do
+            strings -a -n 5 "$dll"
+            strings -el -n 5 "$dll"
+          done > work/cpp2il-out/all-assembly-strings.txt
+
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p = Path("work/cpp2il-out/all-assembly-strings.txt")
+          s = p.read_text(errors="ignore") if p.exists() else ""
+          groups = {
+              "Mirror / networking names": r"(?i)([A-Za-z0-9_.$]*(?:Mirror|Network|Transport|Matchmaker|MatchMaker|Lobby|Server|Client)[A-Za-z0-9_.$]*)",
+              "Player / character / entity names": r"(?i)([A-Za-z0-9_.$]*(?:Player|Character|Entity|Inventory|Health|Controller|Npc|Actor)[A-Za-z0-9_.$]*)",
+              "RPC / replication names": r"(?i)([A-Za-z0-9_.$]*(?:Command|ClientRpc|TargetRpc|SyncVar|SyncList|NetworkIdentity|NetworkBehaviour)[A-Za-z0-9_.$]*)"
+          }
+          out=[]
+          for title, pattern in groups.items():
+              values=sorted(set(re.findall(pattern,s)))
+              out.append("=== "+title+" ===")
+              out.extend(values[:500] or ["No matching identifiers recovered."])
+              out.append("")
+          Path("work/report/recovered-game-types.txt").write_text("\n".join(out))
+          PY
+
+          rm -f work/cpp2il-out/all-assembly-strings.txt
       - name: Upload technical report
         uses: actions/upload-artifact@v4
         with:
