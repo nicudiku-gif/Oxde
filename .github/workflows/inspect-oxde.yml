@@ -119,6 +119,29 @@ jobs:
           ABI="work/unpacked/config.armeabi_v7a.apk"
           unzip -p "$ABI" lib/armeabi-v7a/libil2cpp.so > work/metadata/libil2cpp.so
           unzip -p "$ABI" lib/armeabi-v7a/libunity.so > work/metadata/libunity.so 2>/dev/null || true
+
+          {
+            echo "=== NATIVE IL2CPP ELF DIAGNOSTICS ==="
+            sha256sum work/metadata/libil2cpp.so
+            file work/metadata/libil2cpp.so
+            echo
+            echo "=== ELF HEADER ==="
+            readelf -h work/metadata/libil2cpp.so 2>&1 || true
+            echo
+            echo "=== ELF LOAD / DYNAMIC SEGMENTS ==="
+            readelf -l -d work/metadata/libil2cpp.so 2>&1 | head -n 220 || true
+            echo
+            echo "=== ELF SECTION SUMMARY ==="
+            readelf -S work/metadata/libil2cpp.so 2>&1 | head -n 180 || true
+            echo
+            echo "=== REGISTRATION / IL2CPP SYMBOL CANDIDATES ==="
+            readelf -Ws work/metadata/libil2cpp.so 2>/dev/null | grep -Ei 'codegen|registration|metadata|il2cpp_init|il2cpp_codegen_register' | head -n 300 || true
+            nm -D work/metadata/libil2cpp.so 2>/dev/null | grep -Ei 'codegen|registration|metadata|il2cpp_init|il2cpp_codegen_register' | head -n 300 || true
+            echo
+            echo "=== REGISTRATION STRING MARKERS ==="
+            strings -a -n 5 work/metadata/libil2cpp.so | grep -Ei 'codegen|registration|metadata|il2cpp_init|global-metadata|unity version' | head -n 300 || true
+          } > work/report/native-binary-diagnostics.txt
+
           strings -a -n 5 work/metadata/libil2cpp.so > work/metadata/il2cpp-strings.txt
           for f in work/metadata/*metadata.dat; do
             [ -f "$f" ] || continue
@@ -257,7 +280,7 @@ jobs:
             --force-metadata-path "$(find work/metadata -maxdepth 1 -type f -name '*metadata.dat' -print -quit)" \
             --force-unity-version "$UNITY_VERSION" \
             --output-as dummydll \
-            --output-to work/cpp2il-out >> work/report/il2cpp-recovery.txt 2>&1
+            --verbose \\\n            --output-to work/cpp2il-out >> work/report/il2cpp-recovery.txt 2>&1
           DUMP_STATUS=$?
           echo >> work/report/il2cpp-recovery.txt
           echo "Cpp2IL exit code: $DUMP_STATUS" >> work/report/il2cpp-recovery.txt
