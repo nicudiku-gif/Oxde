@@ -102,9 +102,12 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
    shapes.setColor(.12f,.88f,.54f,1f);shapes.rect(26,h-48,220*MathUtils.clamp(hp/100f,0,1),12);
    shapes.setColor(.10f,.16f,.22f,1f);shapes.rect(26,22,w*.34f,8);
    shapes.setColor(.12f,.78f,.95f,1f);shapes.rect(26,22,w*.34f*MathUtils.clamp(xp/Math.max(1,level*7f),0,1),8);
+   shapes.setColor(.025f,.07f,.11f,.78f);shapes.circle(w*.16f,h*.25f,52f);
+   shapes.setColor(.10f,.42f,.58f,.95f);shapes.circle(w*.16f+joyX*27f,h*.25f+joyY*27f,22f);
    shapes.end();
    shapes.begin(ShapeRenderer.ShapeType.Line);
    shapes.setColor(.08f,.62f,.82f,.9f);shapes.rect(14,h-112,350,96);
+   shapes.setColor(.08f,.62f,.82f,.85f);shapes.circle(w*.16f,h*.25f,52f);
    shapes.end();
    ui.begin();
    font.getData().setScale(1f);
