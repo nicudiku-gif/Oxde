@@ -69,7 +69,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
   addStatic("models/essentials/Prop_Locker.gltf",5f,0,8f,1.4f,-25f);
   addStatic("models/essentials/Prop_SatelliteDish.gltf",0f,0,12f,1.0f,0f);
   addStatic("models/essentials/Prop_Barrel1.gltf",-8f,0,-5f,1.2f,35f);
-  addStatic("models/essentials/Prop_Crate.gltf",8f,0,-5f,1.2f,-35f);
+  addStatic("models/essentials/Prop_Chest.gltf",8f,0,-5f,1.2f,-35f);
   addStatic("models/essentials/Prop_HealthPack.gltf",0f,0,6f,1.0f,0f);
  }
  void startRun(){hp=100;xp=0;elapsed=0;spawn=0;fire=0;level=1;kills=0;resources=0;damageMultiplier=1f;fireInterval=.23f;wave=1;for(Mob m:mobs)sceneManager.removeScene(m.scene);mobs.clear();shots.clear();crystals.clear();for(int i=0;i<18;i++){ModelInstance c=new ModelInstance(crystal);c.transform.setToTranslation(rng.nextFloat()*28-14,.8f,rng.nextFloat()*28-14);crystals.add(c);}playerPos.set(0,0,0);heroScene.modelInstance.transform.setToTranslation(0,.05f,0).rotate(Vector3.Y,180f).scale(1.25f,1.25f,1.25f);if(!"Idle_Gun".equals(heroAnimation)){heroScene.animationController.setAnimation("Idle_Gun",-1);heroAnimation="Idle_Gun";}state=State.PLAY;}
