@@ -24,19 +24,20 @@ The game uses the `gdx-gltf` PBR scene renderer with directional lighting. The w
 - Crystal resource pickups, kill rewards and lifetime resource tracking.
 - Final extraction guardian and a victory state after defeating it.
 - Styled HUD, movement joystick, pause menu, settings and game-over summary.
-- Local settings persistence for graphics preset, vibration, sensitivity and volume values.
+- CC0 ambient soundtrack and distinct weapon, impact, enemy, level-up, victory and UI sound effects.
+- Functional music and SFX volume controls; graphics preset, vibration and sensitivity settings are saved locally.
 
 ## Build
 
 GitHub Actions workflow: `.github/workflows/cosmic-misfits-android.yml`.
 
 The workflow:
-1. Fetches the selected CC0 models and textures.
+1. Fetches selected CC0 models, textures, music and sound effects.
 2. Validates glTF resource references.
 3. Builds the Android debug APK with Java 17 and Android SDK 35.
 4. Verifies APK signature and archive integrity.
-5. Runs a best-effort Android API 35 emulator launch smoke test.
-6. Uploads the APK as `COSMIC-MISFITS-debug-APK`.
+5. Uploads the APK as `COSMIC-MISFITS-debug-APK`.
+6. Runs a best-effort Android API 35 emulator launch smoke test and captures a screenshot for visual QA.
 
 Local build (after placing the staged model assets in `android/src/main/assets/models`):
 
@@ -48,4 +49,11 @@ APK output: `android/build/outputs/apk/debug/android-debug.apk`.
 
 ## Remaining work
 
-This is an evolving playable build, not a finished commercial release. Remaining work includes real music and sound effects with functional volume mixing, deeper weapon evolutions and synergies, more enemy variety and attack patterns, extraction visuals, stronger VFX and shadows, broader persistent progression, balance tuning and hands-on testing on physical Android devices. The emulator smoke test is not a substitute for testing on the target phone.
+This is an evolving playable build, not a finished commercial release. Remaining work includes deeper weapon evolutions and synergies, more enemy variety and attack patterns, a more visible extraction sequence, stronger VFX and shadows, broader persistent progression, balance tuning and hands-on testing on physical Android devices. The emulator smoke test is not a substitute for testing on the target phone. The emulator smoke test is not a substitute for testing on the target phone.
+
+
+## Audio asset notes
+
+- Ambient music: “Exploration Theme” by Cleyton Kauffman, CC0, distributed with its provenance/license note.
+- Weapon sounds: Kenney Sci-Fi Sounds, CC0.
+- UI, hit, death, level-up and victory cues: CC0 audio from the Open MOBA audio palette, distributed with its license/provenance notice.
