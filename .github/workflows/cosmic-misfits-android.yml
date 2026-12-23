@@ -70,6 +70,18 @@ jobs:
           cp /tmp/cc0-audio/client/assets/audio/licenses/exploration-theme.txt android/src/main/assets/audio/o-moba/
           echo "CC0 audio staged:"
           du -sh android/src/main/assets/audio
+      - name: Validate staged audio assets
+        run: |
+          test -s android/src/main/assets/audio/music.ogg
+          for sound in laserSmall_000.ogg laserRetro_000.ogg thrusterFire_000.ogg laserLarge_000.ogg explosionCrunch_000.ogg forceField_000.ogg impactMetal_000.ogg slime_000.ogg; do
+            test -s "android/src/main/assets/audio/kenney/$sound"
+          done
+          for sound in ui_click.ogg ui_confirm.ogg level_up.ogg victory.ogg death.ogg hit.ogg; do
+            test -s "android/src/main/assets/audio/o-moba/$sound"
+          done
+          test -s android/src/main/assets/audio/kenney/LICENSE.txt
+          test -s android/src/main/assets/audio/o-moba/LICENSE.md
+          echo "Music, 14 sound effects and CC0 notices validated."
       - name: Validate staged glTF assets
         run: |
           python3 - <<'PY'
