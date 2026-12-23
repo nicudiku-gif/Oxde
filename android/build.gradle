@@ -9,5 +9,5 @@ android {
 dependencies {
     implementation 'com.badlogicgames.gdx:gdx:1.13.1'
     implementation 'com.badlogicgames.gdx:gdx-backend-android:1.13.1'
-    implementation 'com.github.mgsx-dev:gdx-gltf:2.3.0'
+    implementation 'com.github.mgsx-dev.gdx-gltf:gltf:2.3.0'
 }
