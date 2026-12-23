@@ -59,7 +59,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
  SceneAsset loadGltf(String path){SceneAsset asset=new GLTFLoader().load(Gdx.files.internal(path));loadedAssets.add(asset);return asset;}
  Scene addStatic(String path,float x,float y,float z,float scale,float rotation){SceneAsset asset=assetCache.get(path);if(asset==null){asset=loadGltf(path);assetCache.put(path,asset);}Scene scene=new Scene(asset.scene);scene.modelInstance.transform.setToTranslation(x,y,z).rotate(Vector3.Y,rotation).scale(scale,scale,scale);sceneManager.addScene(scene);sceneryScenes.add(scene);return scene;}
  void loadGltfModels(){
-  sceneManager=new SceneManager(48);sceneManager.setCamera(cam);sceneManager.setAmbientLight(.82f);
+  sceneManager=new SceneManager(Gdx.graphics.isGL30Available()?48:24);sceneManager.setCamera(cam);sceneManager.setAmbientLight(.82f);
   DirectionalLightEx key=new DirectionalLightEx();key.direction.set(-1,-2,-.65f).nor();key.color.set(.78f,.88f,1f,1f);sceneManager.environment.add(key);
   DirectionalLightEx rim=new DirectionalLightEx();rim.direction.set(1,-.45f,.8f).nor();rim.color.set(.22f,.62f,1f,1f);sceneManager.environment.add(rim);
   heroAsset=loadGltf("models/space/Characters/GLTF/Astronaut_BarbaraTheBee.gltf");heroScene=new Scene(heroAsset.scene);heroScene.animationController.setAnimation("Idle_Gun",-1);heroAnimation="Idle_Gun";sceneManager.addScene(heroScene);
