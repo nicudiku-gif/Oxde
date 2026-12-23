@@ -2,7 +2,7 @@ name: Build COSMIC MISFITS Android APK
 
 on:
   push:
-    branches: [cosmic-misfits-native]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
