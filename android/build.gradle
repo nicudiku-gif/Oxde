@@ -42,6 +42,8 @@ dependencies {
 }
 
 tasks.register('extractGdxNatives', Sync) {
+    // Classifier archives can expose repeated entries; keep the first copy per ABI/path.
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from {
         configurations.natives.collect { zipTree(it) }
     }
