@@ -52,10 +52,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        if: env.MODE == 'apk-contents' || env.MODE == 'gradle'
-        uses: android-actions/setup-android@v3
-
       - name: Repackage and sign APK contents
         if: env.MODE == 'apk-contents'
         shell: bash
