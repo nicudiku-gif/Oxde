@@ -107,12 +107,21 @@ jobs:
               tail -n 120 /tmp/cosmic-misfits-logcat.txt
               exit 1
             fi
+            adb shell screencap -p /sdcard/cosmic-misfits.png
+            adb pull /sdcard/cosmic-misfits.png /tmp/cosmic-misfits-screen.png
             adb logcat -d -s AndroidRuntime:E > /tmp/cosmic-misfits-runtime.txt
             if grep -q "FATAL EXCEPTION" /tmp/cosmic-misfits-runtime.txt; then
               cat /tmp/cosmic-misfits-runtime.txt
               exit 1
             fi
             echo "COSMIC MISFITS stayed alive after launch on Android API 35."
+      - name: Upload emulator screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: COSMIC-MISFITS-emulator-screenshot
+          path: /tmp/cosmic-misfits-screen.png
+          if-no-files-found: ignore
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
