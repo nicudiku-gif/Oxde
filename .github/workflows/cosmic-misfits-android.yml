@@ -87,6 +87,12 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           unzip -t "$APK"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: COSMIC-MISFITS-debug-APK
+          path: android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
       - name: Smoke test on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
@@ -123,9 +129,3 @@ jobs:
           name: COSMIC-MISFITS-emulator-screenshot
           path: /tmp/cosmic-misfits-screen.png
           if-no-files-found: ignore
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: COSMIC-MISFITS-debug-APK
-          path: android/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
