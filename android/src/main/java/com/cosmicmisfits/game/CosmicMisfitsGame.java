@@ -125,7 +125,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
  }
  void center(String s,float y,float scale){font.getData().setScale(scale);GlyphLayout layout=new GlyphLayout(font,s);font.draw(ui,s,(Gdx.graphics.getWidth()-layout.width)/2f,y);font.getData().setScale(1);}
  void button(String s,float x,float y){
-  float w=Gdx.graphics.getWidth(),bw=Math.min(w*.62f,270f*Math.max(1f,w/1000f)),bh=36f*Math.max(1f,w/1000f);
+  float w=Gdx.graphics.getWidth(),scale=Math.max(1f,w/1000f),bw=s.length()<=2?58f*scale:Math.min(w*.62f,Math.max(170f,(s.length()*9f+52f)*scale)),bh=36f*scale;
   ui.flush();ui.end();
   shapes.begin(ShapeRenderer.ShapeType.Filled);shapes.setColor(.025f,.065f,.105f,.96f);shapes.rect(x-bw/2f,y-bh+5f,bw,bh);shapes.end();
   shapes.begin(ShapeRenderer.ShapeType.Line);shapes.setColor(.08f,.72f,.92f,.95f);shapes.rect(x-bw/2f,y-bh+5f,bw,bh);shapes.end();
