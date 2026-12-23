@@ -21,29 +21,23 @@ jobs:
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/agentkaerf/FreeModels.git /tmp/cc0-models
           cd /tmp/cc0-models
-          git sparse-checkout set --skip-checks "Modular SciFi MegaKit[Standard]/glTF" "Sci-Fi Essentials Kit[Standard]/glTF" "Ultimate Space Kit - March 2023/Characters/GLTF" "Ultimate Space Kit - March 2023/Environment/GLTF"
+          git sparse-checkout set --skip-checks "Sci-Fi Essentials Kit[Standard]/glTF" "Ultimate Space Kit - March 2023/Characters/GLTF" "Ultimate Space Kit - March 2023/Environment/GLTF"
           cd "$GITHUB_WORKSPACE"
           ROOT=/tmp/cc0-models
-          MOD="$ROOT/Modular SciFi MegaKit[Standard]/glTF"
           ESS="$ROOT/Sci-Fi Essentials Kit[Standard]/glTF"
           SPACE="$ROOT/Ultimate Space Kit - March 2023"
           DEST=android/src/main/assets/models
-          mkdir -p "$DEST/modular/Walls" "$DEST/modular/Columns" "$DEST/modular/Platforms" "$DEST/modular/Props" "$DEST/essentials" "$DEST/space/Characters/GLTF" "$DEST/space/Environment/GLTF" "$DEST/licenses"
-          for model in Enemy_QuadShell Enemy_EyeDrone Enemy_Trilobite; do
+          mkdir -p "$DEST/essentials" "$DEST/space/Characters/GLTF" "$DEST/space/Environment/GLTF" "$DEST/licenses"
+          for model in Enemy_QuadShell Enemy_EyeDrone Enemy_Trilobite Prop_Barrel1 Prop_Crate Prop_HealthPack Prop_Ammo Prop_Locker Prop_SatelliteDish Prop_Desk_Medium; do
             cp "$ESS/$model.gltf" "$ESS/$model.bin" "$DEST/essentials/"
           done
-          for texture in T_Enemies_Normal.png T_Enemies_BaseColor_png.png T_Enemies_ORM.png T_Enemies_Large_Normal.png T_Enemies_Large_BaseColor.png T_Enemies_Large_ORM.png; do
+          for texture in T_Enemies_Normal.png T_Enemies_BaseColor_png.png T_Enemies_ORM.png T_Enemies_Large_Normal.png T_Enemies_Large_BaseColor.png T_Enemies_Large_ORM.png T_Props_Batch1_Normal.png T_Props_Batch1_BaseColor.png T_Props_Batch1_ORM.png T_Props_Crates_Normal.png T_Props_Crates_BaseColor.png T_Props_Crates_ORM.png T_Props_Batch2_Normal.png T_Props_Batch2_BaseColor.png T_Props_Batch2_ORM.png T_Trim_01_Normal.png T_Trim_01_BaseColor_Red.png T_Trim_01_ORM.png T_Trim_02_Normal.png T_Trim_02_BaseColor.png T_Trim_02_BaseColor_Red.png T_Trim_02_ORM.png T_Trim_03_Normal.png T_Trim_03_BaseColor.png T_Trim_03_Cables.png T_Trim_03_ORM.png; do
             cp "$ESS/$texture" "$DEST/essentials/"
           done
-          cp "$MOD/Walls/WallAstra_Straight.gltf" "$MOD/Walls/WallAstra_Straight.bin" "$DEST/modular/Walls/"
-          cp "$MOD/Columns/Column_Pipes.gltf" "$MOD/Columns/Column_Pipes.bin" "$DEST/modular/Columns/"
-          cp "$MOD/Platforms/Door_Frame_A.gltf" "$MOD/Platforms/Door_Frame_A.bin" "$DEST/modular/Platforms/"
-          for model in Prop_Computer Prop_Light_Wide Prop_Crate3 Prop_Crate4; do
-            cp "$MOD/Props/$model.gltf" "$MOD/Props/$model.bin" "$DEST/modular/Props/"
-          done
           cp "$SPACE/Characters/GLTF/Astronaut_BarbaraTheBee.gltf" "$DEST/space/Characters/GLTF/"
-          cp "$SPACE/Environment/GLTF/Rock_Large_1.gltf" "$DEST/space/Environment/GLTF/"
-          git -C "$ROOT" show HEAD:"Modular SciFi MegaKit[Standard]/License_Standard.txt" > "$DEST/licenses/Modular-SciFi-MegaKit-CC0.txt"
+          for model in Rock_Large_1 Rock_1 Rock_2 Building_L House_Single MetalSupport; do
+            cp "$SPACE/Environment/GLTF/$model.gltf" "$DEST/space/Environment/GLTF/"
+          done
           git -C "$ROOT" show HEAD:"Sci-Fi Essentials Kit[Standard]/License_Standard.txt" > "$DEST/licenses/Sci-Fi-Essentials-CC0.txt"
           git -C "$ROOT" show HEAD:"Ultimate Space Kit - March 2023/License.txt" > "$DEST/licenses/Ultimate-Space-Kit-CC0.txt"
           echo "Selected CC0 models staged:"
