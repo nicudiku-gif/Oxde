@@ -1,0 +1,76 @@
+name: Build COSMIC MISFITS APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'cosmic-misfits-debug.apk.zip'
+      - '.github/workflows/build-cosmic-misfits.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack Replit archive and locate Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p extracted
+          unzip -q cosmic-misfits-debug.apk.zip -d extracted
+          echo "Archive contents:"
+          find extracted -maxdepth 5 -type f | head -n 250
+          APK="$(find extracted -type f -name '*.apk' -print -quit || true)"
+          if [ -n "$APK" ]; then
+            mkdir -p output
+            cp "$APK" output/COSMIC-MISFITS.apk
+            echo "APK_FOUND=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          WRAPPER="$(find extracted -type f -name gradlew -print -quit || true)"
+          if [ -z "$WRAPPER" ]; then
+            echo "::error::The ZIP contains neither an APK nor a Gradle Android project (gradlew not found)."
+            exit 1
+          fi
+          PROJECT_DIR="$(dirname "$WRAPPER")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          chmod +x "$WRAPPER"
+
+      - name: Set up Java
+        if: env.APK_FOUND != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        if: env.APK_FOUND != 'true'
+        uses: android-actions/setup-android@v3
+
+      - name: Build debug APK
+        if: env.APK_FOUND != 'true'
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Collect APK
+        if: env.APK_FOUND != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          find extracted -type f -path '*/build/outputs/apk/*/*.apk' -exec cp {} output/COSMIC-MISFITS.apk \;
+          test -s output/COSMIC-MISFITS.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: COSMIC-MISFITS-APK
+          path: output/COSMIC-MISFITS.apk
+          if-no-files-found: error
+          retention-days: 14
