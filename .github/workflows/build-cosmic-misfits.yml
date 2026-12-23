@@ -49,12 +49,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Android SDK build tools
+        if: env.MODE == 'apk-contents'
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;35.0.0'
+
       - name: Repackage and sign APK contents
         if: env.MODE == 'apk-contents'
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager "build-tools;35.0.0"
           BT="$ANDROID_HOME/build-tools/35.0.0"
           (cd extracted && zip -q -r ../output/unsigned.apk . -x 'META-INF/*')
           "$BT/zipalign" -f 4 output/unsigned.apk output/aligned.apk
