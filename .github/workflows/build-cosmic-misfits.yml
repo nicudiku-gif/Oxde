@@ -18,52 +18,68 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack Replit archive and locate Android project
+      - name: Unpack Replit archive and detect its format
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p extracted
+          mkdir -p extracted output
           unzip -q cosmic-misfits-debug.apk.zip -d extracted
           echo "Archive contents:"
-          find extracted -maxdepth 5 -type f | head -n 250
+          find extracted -maxdepth 4 -type f | head -n 250
+
           APK="$(find extracted -type f -name '*.apk' -print -quit || true)"
           if [ -n "$APK" ]; then
-            mkdir -p output
             cp "$APK" output/COSMIC-MISFITS.apk
-            echo "APK_FOUND=true" >> "$GITHUB_ENV"
-            exit 0
+            echo "MODE=ready-apk" >> "$GITHUB_ENV"
+          elif [ -f extracted/AndroidManifest.xml ] && [ -f extracted/resources.arsc ] && find extracted -maxdepth 1 -name 'classes*.dex' | grep -q .; then
+            echo "MODE=apk-contents" >> "$GITHUB_ENV"
+          else
+            WRAPPER="$(find extracted -type f -name gradlew -print -quit || true)"
+            if [ -n "$WRAPPER" ]; then
+              echo "MODE=gradle" >> "$GITHUB_ENV"
+              echo "PROJECT_DIR=$(dirname "$WRAPPER")" >> "$GITHUB_ENV"
+              chmod +x "$WRAPPER"
+            else
+              echo "::error::Archive is not a complete APK, APK contents folder, or Gradle project."
+              exit 1
+            fi
           fi
-          WRAPPER="$(find extracted -type f -name gradlew -print -quit || true)"
-          if [ -z "$WRAPPER" ]; then
-            echo "::error::The ZIP contains neither an APK nor a Gradle Android project (gradlew not found)."
-            exit 1
-          fi
-          PROJECT_DIR="$(dirname "$WRAPPER")"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          chmod +x "$WRAPPER"
 
       - name: Set up Java
-        if: env.APK_FOUND != 'true'
+        if: env.MODE == 'apk-contents' || env.MODE == 'gradle'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Android SDK
-        if: env.APK_FOUND != 'true'
+        if: env.MODE == 'apk-contents' || env.MODE == 'gradle'
         uses: android-actions/setup-android@v3
 
-      - name: Build debug APK
-        if: env.APK_FOUND != 'true'
-        working-directory: ${{ env.PROJECT_DIR }}
-        run: ./gradlew --no-daemon assembleDebug
-
-      - name: Collect APK
-        if: env.APK_FOUND != 'true'
+      - name: Repackage and sign APK contents
+        if: env.MODE == 'apk-contents'
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p output
+          sdkmanager "build-tools;35.0.0"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          (cd extracted && zip -q -r ../output/unsigned.apk . -x 'META-INF/*')
+          "$BT/zipalign" -f 4 output/unsigned.apk output/aligned.apk
+          keytool -genkeypair -v -keystore output/release.keystore -storepass android -keypass android -alias cosmic -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=COSMIC MISFITS"
+          "$BT/apksigner" sign --ks output/release.keystore --ks-pass pass:android --key-pass pass:android --out output/COSMIC-MISFITS.apk output/aligned.apk
+          "$BT/apksigner" verify --verbose output/COSMIC-MISFITS.apk
+          rm output/unsigned.apk output/aligned.apk output/release.keystore
+
+      - name: Build Gradle Android project
+        if: env.MODE == 'gradle'
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Collect Gradle APK
+        if: env.MODE == 'gradle'
+        shell: bash
+        run: |
+          set -euo pipefail
           find extracted -type f -path '*/build/outputs/apk/*/*.apk' -exec cp {} output/COSMIC-MISFITS.apk \;
           test -s output/COSMIC-MISFITS.apk
 
