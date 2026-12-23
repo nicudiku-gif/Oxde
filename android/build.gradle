@@ -3,11 +3,32 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.cosmicmisfits.game'
     compileSdk 35
-    defaultConfig { applicationId 'com.cosmicmisfits.game'; minSdk 23; targetSdk 35; versionCode 1; versionName '0.1.0' }
+    defaultConfig {
+        applicationId 'com.cosmicmisfits.game'
+        minSdk 23
+        targetSdk 35
+        versionCode 2
+        versionName '0.1.1'
+        // Ship LibGDX native runtime for real Android phones and CI emulator.
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+        }
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
 
 dependencies {
     implementation 'com.badlogicgames.gdx:gdx:1.13.1'
     implementation 'com.badlogicgames.gdx:gdx-backend-android:1.13.1'
     implementation 'com.github.mgsx-dev.gdx-gltf:gltf:2.3.0'
+
+    // LibGDX's Java classes call into libgdx.so. Include the native runtime
+    // for supported Android ABIs; without these, Android crashes at startup.
+    runtimeOnly 'com.badlogicgames.gdx:gdx-platform:1.13.1:natives-arm64-v8a'
+    runtimeOnly 'com.badlogicgames.gdx:gdx-platform:1.13.1:natives-armeabi-v7a'
+    runtimeOnly 'com.badlogicgames.gdx:gdx-platform:1.13.1:natives-x86_64'
 }
