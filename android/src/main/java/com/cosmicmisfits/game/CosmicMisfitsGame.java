@@ -3,6 +3,8 @@ package com.cosmicmisfits.game;
 import com.badlogic.gdx.*;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.*;
 import com.badlogic.gdx.graphics.g3d.attributes.*;
 import com.badlogic.gdx.graphics.g3d.utils.*;
