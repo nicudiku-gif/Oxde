@@ -23,17 +23,32 @@ jobs:
           cd /tmp/cc0-models
           git sparse-checkout set --skip-checks "Modular SciFi MegaKit[Standard]/glTF" "Sci-Fi Essentials Kit[Standard]/glTF" "Ultimate Space Kit - March 2023/Characters/GLTF" "Ultimate Space Kit - March 2023/Environment/GLTF"
           cd "$GITHUB_WORKSPACE"
-          mkdir -p android/src/main/assets/models/modular android/src/main/assets/models/essentials android/src/main/assets/models/space/Characters/GLTF android/src/main/assets/models/space/Environment/GLTF android/src/main/assets/models/licenses
-          cp -R "/tmp/cc0-models/Modular SciFi MegaKit[Standard]/glTF/." android/src/main/assets/models/modular/
-          cp -R "/tmp/cc0-models/Sci-Fi Essentials Kit[Standard]/glTF/." android/src/main/assets/models/essentials/
-          cp -R "/tmp/cc0-models/Ultimate Space Kit - March 2023/Characters/GLTF/." android/src/main/assets/models/space/Characters/GLTF/
-          cp -R "/tmp/cc0-models/Ultimate Space Kit - March 2023/Environment/GLTF/." android/src/main/assets/models/space/Environment/GLTF/
-          git -C /tmp/cc0-models show HEAD:"Modular SciFi MegaKit[Standard]/License_Standard.txt" > android/src/main/assets/models/licenses/Modular-SciFi-MegaKit-CC0.txt
-          git -C /tmp/cc0-models show HEAD:"Sci-Fi Essentials Kit[Standard]/License_Standard.txt" > android/src/main/assets/models/licenses/Sci-Fi-Essentials-CC0.txt
-          git -C /tmp/cc0-models show HEAD:"Ultimate Space Kit - March 2023/License.txt" > android/src/main/assets/models/licenses/Ultimate-Space-Kit-CC0.txt
-          echo "CC0 model assets staged:"
-          du -sh android/src/main/assets/models
-          find android/src/main/assets/models -name '*.gltf' | wc -l
+          ROOT=/tmp/cc0-models
+          MOD="$ROOT/Modular SciFi MegaKit[Standard]/glTF"
+          ESS="$ROOT/Sci-Fi Essentials Kit[Standard]/glTF"
+          SPACE="$ROOT/Ultimate Space Kit - March 2023"
+          DEST=android/src/main/assets/models
+          mkdir -p "$DEST/modular/Walls" "$DEST/modular/Columns" "$DEST/modular/Platforms" "$DEST/modular/Props" "$DEST/essentials" "$DEST/space/Characters/GLTF" "$DEST/space/Environment/GLTF" "$DEST/licenses"
+          for model in Enemy_QuadShell Enemy_EyeDrone Enemy_Trilobite; do
+            cp "$ESS/$model.gltf" "$ESS/$model.bin" "$DEST/essentials/"
+          done
+          for texture in T_Enemies_Normal.png T_Enemies_BaseColor_png.png T_Enemies_ORM.png T_Enemies_Large_Normal.png T_Enemies_Large_BaseColor.png T_Enemies_Large_ORM.png; do
+            cp "$ESS/$texture" "$DEST/essentials/"
+          done
+          cp "$MOD/Walls/WallAstra_Straight.gltf" "$MOD/Walls/WallAstra_Straight.bin" "$DEST/modular/Walls/"
+          cp "$MOD/Columns/Column_Pipes.gltf" "$MOD/Columns/Column_Pipes.bin" "$DEST/modular/Columns/"
+          cp "$MOD/Platforms/Door_Frame_A.gltf" "$MOD/Platforms/Door_Frame_A.bin" "$DEST/modular/Platforms/"
+          for model in Prop_Computer Prop_Light_Wide Prop_Crate3 Prop_Crate4; do
+            cp "$MOD/Props/$model.gltf" "$MOD/Props/$model.bin" "$DEST/modular/Props/"
+          done
+          cp "$SPACE/Characters/GLTF/Astronaut_BarbaraTheBee.gltf" "$DEST/space/Characters/GLTF/"
+          cp "$SPACE/Environment/GLTF/Rock_Large_1.gltf" "$DEST/space/Environment/GLTF/"
+          git -C "$ROOT" show HEAD:"Modular SciFi MegaKit[Standard]/License_Standard.txt" > "$DEST/licenses/Modular-SciFi-MegaKit-CC0.txt"
+          git -C "$ROOT" show HEAD:"Sci-Fi Essentials Kit[Standard]/License_Standard.txt" > "$DEST/licenses/Sci-Fi-Essentials-CC0.txt"
+          git -C "$ROOT" show HEAD:"Ultimate Space Kit - March 2023/License.txt" > "$DEST/licenses/Ultimate-Space-Kit-CC0.txt"
+          echo "Selected CC0 models staged:"
+          du -sh "$DEST"
+          find "$DEST" -name '*.gltf' | wc -l
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
