@@ -43,6 +43,27 @@ jobs:
           echo "Selected CC0 models staged:"
           du -sh "$DEST"
           find "$DEST" -name '*.gltf' | wc -l
+      - name: Validate staged glTF assets
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("android/src/main/assets/models")
+          missing = []
+          models = list(root.rglob("*.gltf"))
+          for model in models:
+              data = json.loads(model.read_text())
+              for section in ("buffers", "images"):
+                  for item in data.get(section, []):
+                      uri = item.get("uri", "")
+                      if uri and not uri.startswith("data:"):
+                          target = (model.parent / uri).resolve()
+                          if not target.is_file():
+                              missing.append(f"{model}: {uri}")
+          if missing:
+              raise SystemExit("Missing glTF resources:\n" + "\n".join(missing))
+          print(f"Validated {len(models)} glTF models; all external buffers and textures exist.")
+          PY
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
