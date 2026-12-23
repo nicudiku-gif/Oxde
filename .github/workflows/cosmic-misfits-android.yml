@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -138,14 +138,14 @@ jobs:
           if-no-files-found: error
       - name: Smoke test on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
-        continue-on-error: true
-        timeout-minutes: 6
+        timeout-minutes: 12
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-boot-timeout: 180
+          emulator-boot-timeout: 360
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
             adb install -r android/build/outputs/apk/debug/android-debug.apk
