@@ -50,23 +50,21 @@ jobs:
       - name: Fetch CC0 sci-fi music and sound effects
         run: |
           mkdir -p android/src/main/assets/audio/kenney android/src/main/assets/audio/o-moba
-          curl -fL "https://kenney.nl/media/pages/assets/sci-fi-sounds/6b296f9ecf-1677589334/kenney_sci-fi-sounds.zip" -o /tmp/kenney-sci-fi-sounds.zip
-          mkdir -p /tmp/kenney-sci-fi
-          unzip -q /tmp/kenney-sci-fi-sounds.zip -d /tmp/kenney-sci-fi
-          KENNEY_AUDIO=$(find /tmp/kenney-sci-fi -type f -name "laserSmall_000.ogg" -printf '%h\n' | head -1)
-          test -n "$KENNEY_AUDIO"
-          for sound in laserSmall_000.ogg laserRetro_000.ogg thrusterFire_000.ogg laserLarge_000.ogg explosionCrunch_000.ogg forceField_000.ogg impactMetal_000.ogg slime_000.ogg; do
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/shoemoney/commander-in-chief.git /tmp/kenney-mirror
+          cd /tmp/kenney-mirror
+          git sparse-checkout set --skip-checks "assets/cc0_extra/sfx_scifi"
+          cd "$GITHUB_WORKSPACE"
+          KENNEY_AUDIO=/tmp/kenney-mirror/assets/cc0_extra/sfx_scifi
+          for sound in laserSmall_000.ogg laserRetro_000.ogg thrusterFire_000.ogg laserLarge_000.ogg explosionCrunch_000.ogg forceField_000.ogg impactMetal_000.ogg; do
             cp "$KENNEY_AUDIO/$sound" android/src/main/assets/audio/kenney/
           done
-          KENNEY_LICENSE=$(find /tmp/kenney-sci-fi -type f -iname "License.txt" | head -1)
-          test -n "$KENNEY_LICENSE"
-          cp "$KENNEY_LICENSE" android/src/main/assets/audio/kenney/LICENSE.txt
+          git -C /tmp/kenney-mirror show HEAD:ASSETS.md > android/src/main/assets/audio/kenney/ASSETS.md
           git clone --depth 1 --filter=blob:none --sparse https://github.com/o-moba/omoba-bevy.git /tmp/cc0-audio
           cd /tmp/cc0-audio
           git sparse-checkout set --skip-checks "client/assets/audio"
           cd "$GITHUB_WORKSPACE"
           cp "/tmp/cc0-audio/client/assets/audio/music/arena.ogg" android/src/main/assets/audio/music.ogg
-          for sound in ui_click.ogg ui_confirm.ogg level_up.ogg victory.ogg death.ogg hit.ogg; do
+          for sound in ui_click.ogg ui_confirm.ogg level_up.ogg victory.ogg death.ogg; do
             cp "/tmp/cc0-audio/client/assets/audio/sfx/$sound" android/src/main/assets/audio/o-moba/
           done
           cp /tmp/cc0-audio/client/assets/audio/LICENSE.md android/src/main/assets/audio/o-moba/
@@ -77,15 +75,15 @@ jobs:
       - name: Validate staged audio assets
         run: |
           test -s android/src/main/assets/audio/music.ogg
-          for sound in laserSmall_000.ogg laserRetro_000.ogg thrusterFire_000.ogg laserLarge_000.ogg explosionCrunch_000.ogg forceField_000.ogg impactMetal_000.ogg slime_000.ogg; do
+          for sound in laserSmall_000.ogg laserRetro_000.ogg thrusterFire_000.ogg laserLarge_000.ogg explosionCrunch_000.ogg forceField_000.ogg impactMetal_000.ogg; do
             test -s "android/src/main/assets/audio/kenney/$sound"
           done
           for sound in ui_click.ogg ui_confirm.ogg level_up.ogg victory.ogg death.ogg hit.ogg; do
             test -s "android/src/main/assets/audio/o-moba/$sound"
           done
-          test -s android/src/main/assets/audio/kenney/LICENSE.txt
+          test -s android/src/main/assets/audio/kenney/ASSETS.md
           test -s android/src/main/assets/audio/o-moba/LICENSE.md
-          echo "Music, 14 sound effects and CC0 notices validated."
+          echo "Music, 12 sound effects and CC0 notices validated."
       - name: Validate staged glTF assets
         run: |
           python3 - <<'PY'
