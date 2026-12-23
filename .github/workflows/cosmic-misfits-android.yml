@@ -59,6 +59,7 @@ jobs:
             cp "$KENNEY_AUDIO/$sound" android/src/main/assets/audio/kenney/
           done
           git -C /tmp/kenney-mirror show HEAD:ASSETS.md > android/src/main/assets/audio/kenney/ASSETS.md
+          git -C /tmp/kenney-mirror show HEAD:assets/cc0_extra/licenses/source-licence-sfx_scifi.txt > android/src/main/assets/audio/kenney/LICENSE.txt
           git clone --depth 1 --filter=blob:none --sparse https://github.com/o-moba/omoba-bevy.git /tmp/cc0-audio
           cd /tmp/cc0-audio
           git sparse-checkout set --skip-checks "client/assets/audio"
@@ -82,6 +83,7 @@ jobs:
             test -s "android/src/main/assets/audio/o-moba/$sound"
           done
           test -s android/src/main/assets/audio/kenney/ASSETS.md
+          test -s android/src/main/assets/audio/kenney/LICENSE.txt
           test -s android/src/main/assets/audio/o-moba/LICENSE.md
           echo "Music, 12 sound effects and CC0 notices validated."
       - name: Validate staged glTF assets
