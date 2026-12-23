@@ -90,7 +90,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
   weaponSounds[3]=Gdx.audio.newSound(Gdx.files.internal("audio/kenney/laserLarge_000.ogg"));
   weaponSounds[4]=Gdx.audio.newSound(Gdx.files.internal("audio/kenney/explosionCrunch_000.ogg"));
   weaponSounds[5]=Gdx.audio.newSound(Gdx.files.internal("audio/kenney/forceField_000.ogg"));
-  hitSfx=Gdx.audio.newSound(Gdx.files.internal("audio/o-moba/hit.ogg"));
+  hitSfx=Gdx.audio.newSound(Gdx.files.internal("audio/kenney/impactMetal_000.ogg"));
   deathSfx=Gdx.audio.newSound(Gdx.files.internal("audio/o-moba/death.ogg"));
   uiClickSfx=Gdx.audio.newSound(Gdx.files.internal("audio/o-moba/ui_click.ogg"));
   uiConfirmSfx=Gdx.audio.newSound(Gdx.files.internal("audio/o-moba/ui_confirm.ogg"));
