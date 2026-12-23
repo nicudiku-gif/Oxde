@@ -41,30 +41,43 @@ dependencies {
     natives 'com.badlogicgames.gdx:gdx-platform:1.13.1:natives-x86_64'
 }
 
-tasks.register('extractGdxNatives', Sync) {
-    // Classifier archives can expose repeated entries; keep the first copy per ABI/path.
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    from {
-        configurations.natives.collect { zipTree(it) }
-    }
-    include '**/*.so'
-    eachFile { details ->
-        def matcher = details.path =~ /(arm64-v8a|armeabi-v7a|x86_64)\/([^\/]+)$/
-        if (matcher.find()) {
-            details.path = "${matcher.group(1)}/${matcher.group(2)}"
+tasks.register('extractGdxNatives') {
+    inputs.files(configurations.natives)
+    outputs.dir("$buildDir/generated/jniLibs")
+    doLast {
+        def outputDir = file("$buildDir/generated/jniLibs")
+        delete outputDir
+        outputDir.mkdirs()
+
+        configurations.natives.files.each { archive ->
+            def abiMatcher = archive.name =~ /natives-(arm64-v8a|armeabi-v7a|x86_64)/
+            if (!abiMatcher.find()) {
+                throw new GradleException("Cannot determine Android ABI from native archive: ${archive.name}")
+            }
+            def abi = abiMatcher.group(1)
+            def nativeFiles = zipTree(archive).matching { include '**/*.so' }.files
+            if (nativeFiles.isEmpty()) {
+                throw new GradleException("No .so files found in native archive: ${archive.name}")
+            }
+            nativeFiles.each { nativeFile ->
+                copy {
+                    from nativeFile
+                    into new File(outputDir, abi)
+                }
+            }
+            println "Extracted ${nativeFiles.size()} native libraries for ${abi} from ${archive.name}: ${nativeFiles*.name}"
         }
     }
-    includeEmptyDirs = false
-    into "$buildDir/generated/jniLibs"
 }
 
 tasks.register('verifyGdxNatives') {
     dependsOn tasks.named('extractGdxNatives')
     doLast {
         ['arm64-v8a', 'armeabi-v7a', 'x86_64'].each { abi ->
-            def lib = file("$buildDir/generated/jniLibs/$abi/libgdx.so")
-            if (!lib.exists()) {
-                throw new GradleException("Missing LibGDX native library: $lib")
+            def abiDir = file("$buildDir/generated/jniLibs/$abi")
+            def libraries = abiDir.exists() ? fileTree(abiDir).matching { include '*.so' }.files : []
+            if (!libraries.any { it.name == 'libgdx.so' }) {
+                throw new GradleException("Missing libgdx.so for ${abi}. Found: ${libraries*.name}")
             }
         }
     }
