@@ -39,7 +39,7 @@ The workflow:
 5. Uploads the APK as `COSMIC-MISFITS-debug-APK`.
 6. Runs a best-effort Android API 35 emulator launch smoke test and captures a screenshot for visual QA.
 
-Local build (after placing the staged model assets in `android/src/main/assets/models`):
+Local build (after placing the staged model and audio assets in `android/src/main/assets/models` and `android/src/main/assets/audio`):
 
 ```bash
 gradle :android:assembleDebug
@@ -49,7 +49,7 @@ APK output: `android/build/outputs/apk/debug/android-debug.apk`.
 
 ## Remaining work
 
-This is an evolving playable build, not a finished commercial release. Remaining work includes deeper weapon evolutions and synergies, more enemy variety and attack patterns, a more visible extraction sequence, stronger VFX and shadows, broader persistent progression, balance tuning and hands-on testing on physical Android devices. The emulator smoke test is not a substitute for testing on the target phone. The emulator smoke test is not a substitute for testing on the target phone.
+This is an evolving playable build, not a finished commercial release. Remaining work includes deeper weapon evolutions and synergies, more enemy variety and attack patterns, a more visible extraction sequence, stronger VFX and shadows, broader persistent progression, balance tuning and hands-on testing on physical Android devices. The emulator smoke test is not a substitute for testing on the target phone.
 
 
 ## Audio asset notes
