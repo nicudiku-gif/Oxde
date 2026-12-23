@@ -59,7 +59,7 @@ jobs:
           cp "$KENNEY_LICENSE" android/src/main/assets/audio/kenney/LICENSE.txt
           git clone --depth 1 --filter=blob:none --sparse https://github.com/o-moba/omoba-bevy.git /tmp/cc0-audio
           cd /tmp/cc0-audio
-          git sparse-checkout set --skip-checks "client/assets/audio/music" "client/assets/audio/sfx" "client/assets/audio/licenses" "client/assets/audio/LICENSE.md" "client/assets/audio/music-provenance.json"
+          git sparse-checkout set --skip-checks "client/assets/audio"
           cd "$GITHUB_WORKSPACE"
           cp "/tmp/cc0-audio/client/assets/audio/music/arena.ogg" android/src/main/assets/audio/music.ogg
           for sound in ui_click.ogg ui_confirm.ogg level_up.ogg victory.ogg death.ogg hit.ogg; do
