@@ -114,6 +114,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
    button("START MISSION",w*.5f,h*.43f);
    button("SETTINGS",w*.5f,h*.32f);
   }else{
+   Mob activeBoss=null;for(Mob m:mobs)if(m.boss){activeBoss=m;break;}
    ui.flush();ui.end();
    shapes.begin(ShapeRenderer.ShapeType.Filled);
    shapes.setColor(.012f,.025f,.05f,.88f);shapes.rect(14,h-112,350,96);
@@ -123,10 +124,12 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
    shapes.setColor(.12f,.78f,.95f,1f);shapes.rect(26,22,w*.34f*MathUtils.clamp(xp/Math.max(1,level*7f),0,1),8);
    shapes.setColor(.025f,.07f,.11f,.78f);shapes.circle(w*.16f,h*.25f,52f);
    shapes.setColor(.10f,.42f,.58f,.95f);shapes.circle(w*.16f+joyX*27f,h*.25f+joyY*27f,22f);
+   if(activeBoss!=null){shapes.setColor(.12f,.14f,.18f,1f);shapes.rect(w*.43f,h-138,w*.26f,10);shapes.setColor(.92f,.18f,.22f,1f);float maxBossHp=activeBoss.extractionBoss?140f:65f;shapes.rect(w*.43f,h-138,w*.26f*MathUtils.clamp(activeBoss.hp/maxBossHp,0,1),10);}
    shapes.end();
    shapes.begin(ShapeRenderer.ShapeType.Line);
    shapes.setColor(.08f,.62f,.82f,.9f);shapes.rect(14,h-112,350,96);
    shapes.setColor(.08f,.62f,.82f,.85f);shapes.circle(w*.16f,h*.25f,52f);
+   if(activeBoss!=null){shapes.setColor(.85f,.2f,.25f,1f);shapes.rect(w*.43f,h-138,w*.26f,10);}
    shapes.end();
    ui.begin();
    font.getData().setScale(1f);
@@ -134,7 +137,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
    font.draw(ui,"HP  "+(int)hp+" / 100",26,h-62);
    font.draw(ui,"LVL "+level+"   XP "+(int)xp+" / "+(level*7),26,h-88);
    font.draw(ui,"ELIMINATED  "+kills,w*.43f,h-28);
-   font.draw(ui,"MINERALS  "+resources,w*.43f,h-54);font.draw(ui,"WEAPON  "+new String[]{"ASSAULT RIFLE","SHOTGUN","FLAMETHROWER","LASER","ROCKET LAUNCHER","PLASMA CANNON"}[weaponType],w*.65f,h-54);font.draw(ui,notice,w*.43f,h-80);
+   font.draw(ui,"MINERALS  "+resources,w*.43f,h-54);font.draw(ui,"WEAPON  "+new String[]{"ASSAULT RIFLE","SHOTGUN","FLAMETHROWER","LASER","ROCKET LAUNCHER","PLASMA CANNON"}[weaponType],w*.65f,h-54);font.draw(ui,notice,w*.43f,h-80);if(activeBoss!=null)font.draw(ui,activeBoss.extractionBoss?"EXTRACTION GUARDIAN":"ELITE BOSS",w*.43f,h-118);
    font.draw(ui,String.format("%02d:%02d",(int)elapsed/60,(int)elapsed%60),w*.83f,h-28);
    button("Ⅱ",w-52,h-45);
    if(state==State.PAUSE)panel("PAUSED",new String[]{"RESUME","SETTINGS","RESTART","MAIN MENU"},h*.62f);
