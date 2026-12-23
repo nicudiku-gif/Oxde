@@ -78,9 +78,67 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
  float mx=0,my=0;if(Gdx.input.isTouched()){float x=Gdx.input.getX(),y=Gdx.graphics.getHeight()-Gdx.input.getY();if(x<Gdx.graphics.getWidth()*.42f&&y<Gdx.graphics.getHeight()*.72f){dragging=true;joyX=MathUtils.clamp((x-Gdx.graphics.getWidth()*.16f)/(Gdx.graphics.getWidth()*.13f),-1,1);joyY=MathUtils.clamp((y-Gdx.graphics.getHeight()*.25f)/(Gdx.graphics.getHeight()*.13f),-1,1);} }else{dragging=false;joyX=joyY=0;}mx=joyX*sensitivity;my=joyY*sensitivity;playerPos.x+=mx*dt*7;playerPos.z-=my*dt*7;heroScene.modelInstance.transform.setToTranslation(playerPos.x,.05f,playerPos.z).rotate(Vector3.Y,180f).scale(1.25f,1.25f,1.25f);String nextHeroAnim=(Math.abs(mx)+Math.abs(my)>.12f)?"Run_Gun":"Idle_Gun";if(!nextHeroAnim.equals(heroAnimation)){heroScene.animationController.setAnimation(nextHeroAnim,-1);heroAnimation=nextHeroAnim;}
  Mob target=null;float best=99999;for(Mob m:mobs){Vector3 d=new Vector3(playerPos.x-m.p.x,0,playerPos.z-m.p.z);float len=d.len();if(len<best){best=len;target=m;}m.p.add((playerPos.x-m.p.x)/Math.max(1,len)*m.speed*dt,0,(playerPos.z-m.p.z)/Math.max(1,len)*m.speed*dt);m.scene.modelInstance.transform.setToTranslation(m.p.x,.0f,m.p.z).rotate(Vector3.Y,(float)Math.sin(elapsed*2+m.p.x)*12f).scale(m.scale,m.scale,m.scale);if(len<1.5f)hp-=dt*(m.boss?18:8);}
  if(fire<=0&&target!=null){fire=fireInterval;Shot s=new Shot();s.p.set(playerPos.x,.8f,playerPos.z);s.v.set(target.p.x-playerPos.x,0,target.p.z-playerPos.z).nor().scl(17);s.damage=1.25f*damageMultiplier;shots.add(s);}for(int i=shots.size-1;i>=0;i--){Shot s=shots.get(i);s.p.mulAdd(s.v,dt);s.life-=dt;boolean hit=false;for(int j=mobs.size-1;j>=0;j--){Mob m=mobs.get(j);if(Vector2.dst(s.p.x,s.p.z,m.p.x,m.p.z)<(m.boss?1.8f:.85f)){m.hp-=s.damage;hit=true;if(m.hp<=0){sceneManager.removeScene(m.scene);mobs.removeIndex(j);kills++;xp+=1;resources+=m.boss?20:1;prefs.putInteger("totalResources",prefs.getInteger("totalResources",0)+(m.boss?20:1));prefs.flush();}break;}}if(hit||s.life<=0)shots.removeIndex(i);}if(xp>=level*7){xp=0;level++;state=State.LEVELUP;}if(hp<=0){hp=0;reward=resources+kills/3;state=State.GAMEOVER;} }
- void drawUI(){ui.begin();float w=Gdx.graphics.getWidth(),h=Gdx.graphics.getHeight();font.getData().setScale(Math.max(1,w/1000f));if(state==State.MENU){center("COSMIC MISFITS",h*.72f,2.1f);center("ALIEN CAVE SURVIVAL",h*.62f,1.1f);button("START MISSION",w*.5f,h*.43f);button("SETTINGS",w*.5f,h*.32f);}else{font.draw(ui,"HP  "+(int)hp+" / 100",24,h-24);font.draw(ui,"LVL "+level+"   XP "+(int)xp+" / "+(level*7),24,h-52);font.draw(ui,"ELIMINATED "+kills+"     MINERALS "+resources,24,h-80);font.draw(ui,String.format("%02d:%02d",(int)elapsed/60,(int)elapsed%60),w*.48f,h-25);button("Ⅱ",w-45,h-40);if(state==State.PAUSE){panel("PAUSED",new String[]{"RESUME","SETTINGS","RESTART","MAIN MENU"},h*.62f);}if(state==State.SETTINGS){panel("SETTINGS",new String[]{"MUSIC VOLUME  "+(int)(musicVol*100),"SFX VOLUME  "+(int)(sfxVol*100),"GRAPHICS  "+new String[]{"LOW","MEDIUM","HIGH"}[quality],"VIBRATION  "+(vibration?"ON":"OFF"),"SENSITIVITY  "+String.format("%.1f",sensitivity),"BACK"},h*.68f);}if(state==State.LEVELUP){panel("LEVEL UP — CHOOSE UPGRADE",new String[]{"OVERCHARGE  +35% DAMAGE","RAPID FIRE  +25% FIRE RATE","REINFORCED SUIT  +30 HP"},h*.57f);}if(state==State.GAMEOVER){panel("MISSION FAILED",new String[]{"SURVIVAL  "+(int)elapsed+" SEC","ENEMIES DEFEATED  "+kills,"LEVEL REACHED  "+level,"RESOURCES  "+resources,"REWARDS  "+reward,"RESTART","MAIN MENU"},h*.72f);}if(state==State.VICTORY)panel("EXTRACTION COMPLETE",new String[]{"RESTART","MAIN MENU"},h*.6f);}ui.end();}
- void center(String s,float y,float scale){font.getData().setScale(scale);font.draw(ui,s,(Gdx.graphics.getWidth()-font.getRegion().getRegionWidth()*s.length()*.5f*scale)/2,y);font.getData().setScale(1);}
- void button(String s,float x,float y){font.draw(ui,"[ "+s+" ]",x-70,y);}void panel(String title,String[] lines,float y){float w=Gdx.graphics.getWidth();ui.flush();ui.end();shapes.begin(ShapeRenderer.ShapeType.Filled);shapes.setColor(0.025f,.045f,.09f,.96f);shapes.rect(w*.27f,y-lines.length*38-35,w*.46f,lines.length*38+90);shapes.end();ui.begin();font.getData().setScale(1.2f);font.draw(ui,title,w*.34f,y+25);font.getData().setScale(1);for(int i=0;i<lines.length;i++)font.draw(ui,"[ "+lines[i]+" ]",w*.34f,y-i*38-20);}
+ void drawUI(){
+  float w=Gdx.graphics.getWidth(),h=Gdx.graphics.getHeight();
+  ui.begin();
+  if(state==State.MENU){
+   ui.flush();ui.end();
+   shapes.begin(ShapeRenderer.ShapeType.Filled);
+   shapes.setColor(.012f,.025f,.05f,.78f);shapes.rect(w*.22f,h*.25f,w*.56f,h*.55f);
+   shapes.end();
+   shapes.begin(ShapeRenderer.ShapeType.Line);
+   shapes.setColor(.08f,.72f,.92f,.95f);shapes.rect(w*.22f,h*.25f,w*.56f,h*.55f);
+   shapes.end();
+   ui.begin();
+   center("COSMIC MISFITS",h*.72f,2.1f);
+   center("ALIEN CAVE SURVIVAL",h*.62f,1.1f);
+   button("START MISSION",w*.5f,h*.43f);
+   button("SETTINGS",w*.5f,h*.32f);
+  }else{
+   ui.flush();ui.end();
+   shapes.begin(ShapeRenderer.ShapeType.Filled);
+   shapes.setColor(.012f,.025f,.05f,.88f);shapes.rect(14,h-112,350,96);
+   shapes.setColor(.10f,.16f,.22f,1f);shapes.rect(26,h-48,220,12);
+   shapes.setColor(.12f,.88f,.54f,1f);shapes.rect(26,h-48,220*MathUtils.clamp(hp/100f,0,1),12);
+   shapes.setColor(.10f,.16f,.22f,1f);shapes.rect(26,22,w*.34f,8);
+   shapes.setColor(.12f,.78f,.95f,1f);shapes.rect(26,22,w*.34f*MathUtils.clamp(xp/Math.max(1,level*7f),0,1),8);
+   shapes.end();
+   shapes.begin(ShapeRenderer.ShapeType.Line);
+   shapes.setColor(.08f,.62f,.82f,.9f);shapes.rect(14,h-112,350,96);
+   shapes.end();
+   ui.begin();
+   font.getData().setScale(1f);
+   font.draw(ui,"VITALS",26,h-27);
+   font.draw(ui,"HP  "+(int)hp+" / 100",26,h-62);
+   font.draw(ui,"LVL "+level+"   XP "+(int)xp+" / "+(level*7),26,h-88);
+   font.draw(ui,"ELIMINATED  "+kills,w*.43f,h-28);
+   font.draw(ui,"MINERALS  "+resources,w*.43f,h-54);
+   font.draw(ui,String.format("%02d:%02d",(int)elapsed/60,(int)elapsed%60),w*.83f,h-28);
+   button("Ⅱ",w-52,h-45);
+   if(state==State.PAUSE)panel("PAUSED",new String[]{"RESUME","SETTINGS","RESTART","MAIN MENU"},h*.62f);
+   if(state==State.SETTINGS)panel("SETTINGS",new String[]{"MUSIC VOLUME  "+(int)(musicVol*100),"SFX VOLUME  "+(int)(sfxVol*100),"GRAPHICS  "+new String[]{"LOW","MEDIUM","HIGH"}[quality],"VIBRATION  "+(vibration?"ON":"OFF"),"SENSITIVITY  "+String.format("%.1f",sensitivity),"BACK"},h*.68f);
+   if(state==State.LEVELUP)panel("LEVEL UP — CHOOSE UPGRADE",new String[]{"OVERCHARGE  +35% DAMAGE","RAPID FIRE  +25% FIRE RATE","REINFORCED SUIT  +30 HP"},h*.57f);
+   if(state==State.GAMEOVER)panel("MISSION FAILED",new String[]{"SURVIVAL  "+(int)elapsed+" SEC","ENEMIES DEFEATED  "+kills,"LEVEL REACHED  "+level,"RESOURCES  "+resources,"REWARDS  "+reward,"RESTART","MAIN MENU"},h*.72f);
+   if(state==State.VICTORY)panel("EXTRACTION COMPLETE",new String[]{"RESTART","MAIN MENU"},h*.6f);
+  }
+  ui.end();
+ }
+ void center(String s,float y,float scale){font.getData().setScale(scale);GlyphLayout layout=new GlyphLayout(font,s);font.draw(ui,s,(Gdx.graphics.getWidth()-layout.width)/2f,y);font.getData().setScale(1);}
+ void button(String s,float x,float y){
+  float w=Gdx.graphics.getWidth(),bw=Math.min(w*.62f,270f*Math.max(1f,w/1000f)),bh=36f*Math.max(1f,w/1000f);
+  ui.flush();ui.end();
+  shapes.begin(ShapeRenderer.ShapeType.Filled);shapes.setColor(.025f,.065f,.105f,.96f);shapes.rect(x-bw/2f,y-bh+5f,bw,bh);shapes.end();
+  shapes.begin(ShapeRenderer.ShapeType.Line);shapes.setColor(.08f,.72f,.92f,.95f);shapes.rect(x-bw/2f,y-bh+5f,bw,bh);shapes.end();
+  ui.begin();GlyphLayout layout=new GlyphLayout(font,s);font.draw(ui,s,x-layout.width/2f,y-5f);
+ }
+ void panel(String title,String[] lines,float y){
+  float w=Gdx.graphics.getWidth(),panelW=w*.52f,panelH=lines.length*42f+82f,x=(w-panelW)/2f,bottom=y-panelH+35f;
+  ui.flush();ui.end();
+  shapes.begin(ShapeRenderer.ShapeType.Filled);shapes.setColor(.012f,.028f,.055f,.97f);shapes.rect(x,bottom,panelW,panelH);shapes.end();
+  shapes.begin(ShapeRenderer.ShapeType.Line);shapes.setColor(.08f,.72f,.92f,1f);shapes.rect(x,bottom,panelW,panelH);shapes.end();
+  ui.begin();font.getData().setScale(1.2f);GlyphLayout layout=new GlyphLayout(font,title);font.draw(ui,title,(w-layout.width)/2f,y+22f);font.getData().setScale(1f);
+  for(int i=0;i<lines.length;i++)button(lines[i],w*.5f,y-i*42f-20f);
+ }
  public boolean touchDown(int x,int y,int p,int b){float w=Gdx.graphics.getWidth(),h=Gdx.graphics.getHeight();float yy=h-y;if(state==State.MENU){if(yy>h*.37f&&yy<h*.49f)startRun();else if(yy>h*.25f&&yy<h*.36f)state=State.SETTINGS;}else if(state==State.PLAY&&x>w-100&&yy>h-100)state=State.PAUSE;else if(state==State.PAUSE){int i=(int)((h*.62f-yy+15)/38);if(i==0)state=State.PLAY;else if(i==1)state=State.SETTINGS;else if(i==2)startRun();else if(i==3)state=State.MENU;}else if(state==State.SETTINGS){int i=(int)((h*.68f-yy+20)/38);if(i==0)musicVol=(musicVol+.1f)%1.1f;else if(i==1)sfxVol=(sfxVol+.1f)%1.1f;else if(i==2)quality=(quality+1)%3;else if(i==3)vibration=!vibration;else if(i==4)sensitivity=sensitivity>=1.8f?.6f:sensitivity+.2f;else state=State.PAUSE;prefs.putFloat("music",musicVol);prefs.putFloat("sfx",sfxVol);prefs.putInteger("graphics",quality);prefs.putBoolean("vibration",vibration);prefs.putFloat("sensitivity",sensitivity);prefs.flush();}else if(state==State.LEVELUP){if(yy<h*.58f&&yy>h*.58f-150){if(yy>h*.58f-48){damageMultiplier*=1.35f;}else if(yy>h*.58f-96){fireInterval=Math.max(.07f,fireInterval*.75f);}else{hp=Math.min(100,hp+30);}state=State.PLAY;}}else if(state==State.GAMEOVER){if(yy<h*.72f-160&&yy>h*.72f-245)startRun();else if(yy<h*.72f-245)state=State.MENU;}return true;}
  @Override public void dispose(){if(sceneManager!=null)sceneManager.dispose();for(SceneAsset asset:loadedAssets)asset.dispose();batch.dispose();ui.dispose();font.dispose();shapes.dispose();floor.dispose();rock.dispose();crystal.dispose();player.dispose();enemy.dispose();elite.dispose();boss.dispose();bullet.dispose();}
 }
