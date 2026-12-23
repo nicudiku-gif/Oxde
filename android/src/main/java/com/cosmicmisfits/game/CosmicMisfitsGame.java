@@ -114,7 +114,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
    button("START MISSION",w*.5f,h*.43f);
    button("SETTINGS",w*.5f,h*.32f);
   }else{
-   Mob activeBoss=null;for(Mob m:mobs)if(m.boss){activeBoss=m;break;}
+   Mob activeBoss=null;for(Mob m:mobs)if(m.extractionBoss){activeBoss=m;break;}else if(m.boss&&activeBoss==null)activeBoss=m;
    ui.flush();ui.end();
    shapes.begin(ShapeRenderer.ShapeType.Filled);
    shapes.setColor(.012f,.025f,.05f,.88f);shapes.rect(14,h-112,350,96);
