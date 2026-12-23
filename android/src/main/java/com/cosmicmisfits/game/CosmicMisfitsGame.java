@@ -60,14 +60,17 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
    loadGltf("models/essentials/Enemy_EyeDrone.gltf"),
    loadGltf("models/essentials/Enemy_Trilobite.gltf")
   };
-  for(int i=0;i<10;i++){float a=i*6.28318f/10f;float x=(float)Math.cos(a)*16f,z=(float)Math.sin(a)*16f;addStatic("models/modular/Walls/WallAstra_Straight.gltf",x,0,z,2.15f,90f-i*36f);}
-  for(int i=0;i<8;i++){float a=i*6.28318f/8f;float x=(float)Math.cos(a)*(5.5f+rng.nextFloat()*8f),z=(float)Math.sin(a)*(5.5f+rng.nextFloat()*8f);addStatic("models/space/Environment/GLTF/Rock_Large_1.gltf",x,-.25f,z,.8f+rng.nextFloat()*.8f,rng.nextFloat()*360f);}
-  for(int i=0;i<4;i++){float a=i*1.5708f;addStatic("models/modular/Columns/Column_Pipes.gltf",(float)Math.cos(a)*11f,0,(float)Math.sin(a)*11f,1.5f,i*90f);}
-  addStatic("models/modular/Platforms/Door_Frame_A.gltf",0,0,-14f,2.1f,0);
-  addStatic("models/modular/Props/Prop_Computer.gltf",-5f,0,8f,1.5f,25f);
-  addStatic("models/modular/Props/Prop_Light_Wide.gltf",5f,0,8f,1.6f,-25f);
-  addStatic("models/modular/Props/Prop_Crate3.gltf",-8f,0,-5f,1.7f,35f);
-  addStatic("models/modular/Props/Prop_Crate4.gltf",8f,0,-5f,1.7f,-35f);
+  for(int i=0;i<12;i++){float a=i*6.28318f/12f;float x=(float)Math.cos(a)*16f,z=(float)Math.sin(a)*16f;String rockPath=(i%3==0)?"models/space/Environment/GLTF/Rock_2.gltf":"models/space/Environment/GLTF/Rock_Large_1.gltf";addStatic(rockPath,x,-.2f,z,.85f+rng.nextFloat()*.65f,90f-i*30f);}
+  for(int i=0;i<7;i++){float a=i*6.28318f/7f;float x=(float)Math.cos(a)*(6f+rng.nextFloat()*7f),z=(float)Math.sin(a)*(6f+rng.nextFloat()*7f);addStatic("models/space/Environment/GLTF/Rock_1.gltf",x,-.2f,z,.7f+rng.nextFloat()*.65f,rng.nextFloat()*360f);}
+  addStatic("models/space/Environment/GLTF/Building_L.gltf",-10f,0,-12f,.9f,35f);
+  addStatic("models/space/Environment/GLTF/House_Single.gltf",10f,0,-12f,1.1f,-35f);
+  addStatic("models/space/Environment/GLTF/MetalSupport.gltf",0f,0,-14f,1.1f,0f);
+  addStatic("models/essentials/Prop_Desk_Medium.gltf",-5f,0,8f,1.5f,25f);
+  addStatic("models/essentials/Prop_Locker.gltf",5f,0,8f,1.4f,-25f);
+  addStatic("models/essentials/Prop_SatelliteDish.gltf",0f,0,12f,1.0f,0f);
+  addStatic("models/essentials/Prop_Barrel1.gltf",-8f,0,-5f,1.2f,35f);
+  addStatic("models/essentials/Prop_Crate.gltf",8f,0,-5f,1.2f,-35f);
+  addStatic("models/essentials/Prop_HealthPack.gltf",0f,0,6f,1.0f,0f);
  }
  void startRun(){hp=100;xp=0;elapsed=0;spawn=0;fire=0;level=1;kills=0;resources=0;damageMultiplier=1f;fireInterval=.23f;wave=1;for(Mob m:mobs)sceneManager.removeScene(m.scene);mobs.clear();shots.clear();crystals.clear();for(int i=0;i<18;i++){ModelInstance c=new ModelInstance(crystal);c.transform.setToTranslation(rng.nextFloat()*28-14,.8f,rng.nextFloat()*28-14);crystals.add(c);}playerPos.set(0,0,0);heroScene.modelInstance.transform.setToTranslation(0,.05f,0).rotate(Vector3.Y,180f).scale(1.25f,1.25f,1.25f);if(!"Idle_Gun".equals(heroAnimation)){heroScene.animationController.setAnimation("Idle_Gun",-1);heroAnimation="Idle_Gun";}state=State.PLAY;}
  @Override public void render(){float dt=Math.min(Gdx.graphics.getDeltaTime(),.04f);if(state==State.PLAY)update(dt);Gdx.gl.glViewport(0,0,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());Gdx.gl.glClearColor(.012f,.018f,.038f,1);Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);cam.position.set(playerPos.x,15,playerPos.z+17);cam.lookAt(playerPos.x,0,playerPos.z);cam.update();Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);batch.begin(cam);batch.render(ground,env);for(ModelInstance c:crystals)batch.render(c,env);for(Shot s:shots){ModelInstance b=new ModelInstance(bullet);b.transform.setToTranslation(s.p.x,.8f,s.p.z);batch.render(b,env);}batch.end();sceneManager.update(state==State.PLAY?dt:0f);sceneManager.render();drawUI();}
