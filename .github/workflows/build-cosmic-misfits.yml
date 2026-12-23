@@ -61,11 +61,40 @@ jobs:
         run: |
           set -euo pipefail
           BT="$ANDROID_HOME/build-tools/35.0.0"
-          (cd extracted && zip -q -r ../output/unsigned.apk . -x 'META-INF/*')
-          "$BT/zipalign" -f 4 output/unsigned.apk output/aligned.apk
+          python3 - <<'PY'
+          import os
+          import zipfile
+
+          source = "extracted"
+          target = "output/unsigned.apk"
+          with zipfile.ZipFile(target, "w") as apk:
+              for root, _, files in os.walk(source):
+                  for name in files:
+                      path = os.path.join(root, name)
+                      rel = os.path.relpath(path, source).replace(os.sep, "/")
+                      if rel.startswith("META-INF/"):
+                          continue
+                      # Android requires native libraries to be stored (not deflated)
+                      # when android:extractNativeLibs="false".
+                      compression = zipfile.ZIP_STORED if rel.endswith(".so") else zipfile.ZIP_DEFLATED
+                      apk.write(path, rel, compress_type=compression)
+          PY
+          "$BT/zipalign" -p -f 4 output/unsigned.apk output/aligned.apk
           keytool -genkeypair -v -keystore output/release.keystore -storepass android -keypass android -alias cosmic -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=COSMIC MISFITS"
-          "$BT/apksigner" sign --ks output/release.keystore --ks-pass pass:android --key-pass pass:android --out output/COSMIC-MISFITS.apk output/aligned.apk
+          "$BT/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --ks output/release.keystore --ks-pass pass:android --key-pass pass:android --out output/COSMIC-MISFITS.apk output/aligned.apk
           "$BT/apksigner" verify --verbose output/COSMIC-MISFITS.apk
+          "$BT/zipalign" -c -p -v 4 output/COSMIC-MISFITS.apk
+          python3 - <<'PY'
+          import zipfile
+          p = "output/COSMIC-MISFITS.apk"
+          with zipfile.ZipFile(p) as z:
+              bad = [(n, z.getinfo(n).compress_type) for n in z.namelist() if n.endswith(".so") and z.getinfo(n).compress_type != zipfile.ZIP_STORED]
+              if bad:
+                  raise SystemExit(f"Native libraries must be stored uncompressed: {bad}")
+              if "AndroidManifest.xml" not in z.namelist():
+                  raise SystemExit("APK is missing AndroidManifest.xml")
+          print("APK structure and native library compression checks passed.")
+          PY
           rm output/unsigned.apk output/aligned.apk output/release.keystore
 
       - name: Build Gradle Android project
