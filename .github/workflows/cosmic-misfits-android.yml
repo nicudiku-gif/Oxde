@@ -28,10 +28,10 @@ jobs:
           SPACE="$ROOT/Ultimate Space Kit - March 2023"
           DEST=android/src/main/assets/models
           mkdir -p "$DEST/essentials" "$DEST/space/Characters/GLTF" "$DEST/space/Environment/GLTF" "$DEST/licenses"
-          for model in Enemy_QuadShell Enemy_EyeDrone Enemy_Trilobite Prop_Barrel1 Prop_Crate Prop_HealthPack Prop_Ammo Prop_Locker Prop_SatelliteDish Prop_Desk_Medium; do
+          for model in Enemy_QuadShell Enemy_EyeDrone Enemy_Trilobite Prop_Barrel1 Prop_Chest Prop_HealthPack Prop_Ammo Prop_Locker Prop_SatelliteDish Prop_Desk_Medium; do
             cp "$ESS/$model.gltf" "$ESS/$model.bin" "$DEST/essentials/"
           done
-          for texture in T_Enemies_Normal.png T_Enemies_BaseColor_png.png T_Enemies_ORM.png T_Enemies_Large_Normal.png T_Enemies_Large_BaseColor.png T_Enemies_Large_ORM.png T_Props_Batch1_Normal.png T_Props_Batch1_BaseColor.png T_Props_Batch1_ORM.png T_Props_Crates_Normal.png T_Props_Crates_BaseColor.png T_Props_Crates_ORM.png T_Props_Batch2_Normal.png T_Props_Batch2_BaseColor.png T_Props_Batch2_ORM.png T_Trim_01_Normal.png T_Trim_01_BaseColor_Red.png T_Trim_01_ORM.png T_Trim_02_Normal.png T_Trim_02_BaseColor.png T_Trim_02_BaseColor_Red.png T_Trim_02_ORM.png T_Trim_03_Normal.png T_Trim_03_BaseColor.png T_Trim_03_Cables.png T_Trim_03_ORM.png; do
+          for texture in T_Enemies_Normal.png T_Enemies_BaseColor_png.png T_Enemies_ORM.png T_Enemies_Large_Normal.png T_Enemies_Large_BaseColor.png T_Enemies_Large_ORM.png T_Props_Batch1_Normal.png T_Props_Batch1_BaseColor.png T_Props_Batch1_ORM.png T_Props_Batch2_Normal.png T_Props_Batch2_BaseColor.png T_Props_Batch2_ORM.png T_Trim_01_Normal.png T_Trim_01_BaseColor_Red.png T_Trim_01_ORM.png T_Trim_02_Normal.png T_Trim_02_BaseColor.png T_Trim_02_BaseColor_Red.png T_Trim_02_ORM.png T_Trim_03_Normal.png T_Trim_03_BaseColor.png T_Trim_03_Cables.png T_Trim_03_ORM.png; do
             cp "$ESS/$texture" "$DEST/essentials/"
           done
           cp "$SPACE/Characters/GLTF/Astronaut_BarbaraTheBee.gltf" "$DEST/space/Characters/GLTF/"
