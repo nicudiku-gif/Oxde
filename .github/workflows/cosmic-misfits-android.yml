@@ -87,6 +87,32 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           unzip -t "$APK"
+      - name: Smoke test on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r android/build/outputs/apk/debug/android-debug.apk
+            adb logcat -c
+            adb shell monkey -p com.cosmicmisfits.game 1
+            sleep 15
+            PID=$(adb shell pidof com.cosmicmisfits.game | tr -d '\r')
+            if [ -z "$PID" ]; then
+              adb logcat -d > /tmp/cosmic-misfits-logcat.txt
+              tail -n 120 /tmp/cosmic-misfits-logcat.txt
+              exit 1
+            fi
+            adb logcat -d -s AndroidRuntime:E > /tmp/cosmic-misfits-runtime.txt
+            if grep -q "FATAL EXCEPTION" /tmp/cosmic-misfits-runtime.txt; then
+              cat /tmp/cosmic-misfits-runtime.txt
+              exit 1
+            fi
+            echo "COSMIC MISFITS stayed alive after launch on Android API 35."
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
