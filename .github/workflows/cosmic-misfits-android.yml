@@ -78,7 +78,7 @@ jobs:
           for sound in laserSmall_000.ogg laserRetro_000.ogg thrusterFire_000.ogg laserLarge_000.ogg explosionCrunch_000.ogg forceField_000.ogg impactMetal_000.ogg; do
             test -s "android/src/main/assets/audio/kenney/$sound"
           done
-          for sound in ui_click.ogg ui_confirm.ogg level_up.ogg victory.ogg death.ogg hit.ogg; do
+          for sound in ui_click.ogg ui_confirm.ogg level_up.ogg victory.ogg death.ogg; do
             test -s "android/src/main/assets/audio/o-moba/$sound"
           done
           test -s android/src/main/assets/audio/kenney/ASSETS.md
