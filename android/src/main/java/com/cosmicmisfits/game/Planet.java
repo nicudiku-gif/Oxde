@@ -80,7 +80,7 @@ final class Planet implements Disposable {
     private final Array<ModelInstance> instancePool = new Array<>();
     private final Model[] crystalModels = new Model[3];
     private final Model shadowModel, emberModel, cyanPool;
-    private final PointLightEx[] lights = new PointLightEx[3];
+    private final PointLightEx[] lights = new PointLightEx[4];
     private final Vector3 lightPosition = new Vector3();
     private final Kit kit;
     private int poolUsed;
