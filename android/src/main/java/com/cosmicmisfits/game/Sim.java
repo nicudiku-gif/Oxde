@@ -57,6 +57,8 @@ final class Sim {
     final Array<Shot> shots = new Array<>();
     final Array<Obstacle> obstacles = new Array<>();
     final Array<Pickup> pickups = new Array<>();
+    private final Array<Mob> freeMobs = new Array<>();
+    private final Array<Shot> freeShots = new Array<>();
     private final Random rng;
     private final Events events;
 
@@ -90,8 +92,13 @@ final class Sim {
     }
 
     void reset(int weaponType) {
-        for (Mob mob : mobs) events.removed(mob);
+        for (Mob mob : mobs) {
+            events.removed(mob);
+            mob.view = null;
+            freeMobs.add(mob);
+        }
         mobs.clear();
+        freeShots.addAll(shots);
         shots.clear();
         for (Pickup pickup : pickups) pickup.taken = false;
         x = z = START;
@@ -132,14 +139,19 @@ final class Sim {
     }
 
     Mob addMob(int type, float px, float pz, float health, float speed, boolean boss, float scale) {
-        Mob mob = new Mob();
+        Mob mob = freeMobs.size > 0 ? freeMobs.pop() : new Mob();
         mob.type = type;
         mob.x = wrap(px);
         mob.z = wrap(pz);
         mob.hp = mob.maxHp = health;
         mob.speed = speed;
-        mob.boss = boss;
         mob.scale = scale;
+        mob.yaw = 0;
+        mob.flash = 0;
+        mob.boss = boss;
+        mob.phaseTwo = false;
+        mob.extraction = false;
+        mob.view = null;
         mobs.add(mob);
         events.spawned(mob);
         return mob;
@@ -233,7 +245,7 @@ final class Sim {
     }
 
     private void addShot(Mob target, float spread, float speed, float damage, float life) {
-        Shot shot = new Shot();
+        Shot shot = freeShots.size > 0 ? freeShots.pop() : new Shot();
         shot.x = x;
         shot.z = z;
         float angle = MathUtils.atan2(delta(z, target.z), delta(x, target.x)) + spread * MathUtils.degreesToRadians;
@@ -271,7 +283,10 @@ final class Sim {
                     break;
                 }
             }
-            if (hit || s.life <= 0) shots.removeIndex(i);
+            if (hit || s.life <= 0) {
+                shots.removeIndex(i);
+                freeShots.add(s);
+            }
         }
     }
 
@@ -286,6 +301,8 @@ final class Sim {
         resources += mob.boss ? 20 : 1;
         events.killed(mob);
         events.removed(mob);
+        mob.view = null;
+        freeMobs.add(mob);
     }
 
     private void collect() {
