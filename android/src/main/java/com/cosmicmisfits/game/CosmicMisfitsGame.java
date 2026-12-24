@@ -168,17 +168,7 @@ SceneAsset loadGltf(String path){SceneAsset asset=new GLTFLoader().load(Gdx.file
  void drawUI(){
   float w=Gdx.graphics.getWidth(),h=Gdx.graphics.getHeight();
   ui.begin();
-  if(state==State.MENU||state==State.MISSIONS){
-   ui.flush();ui.end();
-   shapes.begin(ShapeRenderer.ShapeType.Filled);
-   shapes.setColor(.012f,.025f,.05f,.84f);shapes.rect(w*.025f,h*.10f,w*.44f,h*.80f);
-   shapes.end();
-   shapes.begin(ShapeRenderer.ShapeType.Line);
-   shapes.setColor(.98f,.39f,.10f,.95f);shapes.rect(w*.025f,h*.10f,w*.44f,h*.80f);
-   shapes.end();
-   ui.begin();
-   center("COSMIC MISFITS",h*.82f,1.8f);font.getData().setScale(.82f);font.draw(ui,"SPACE RIG  //  ORBITAL HUB",w*.065f,h*.76f);font.getData().setScale(1f);
-   if(state==State.MISSIONS){font.draw(ui,"MISSION CONTROL  /  DEPLOYMENT",w*.07f,h*.70f);String[] zones={"CRASH SITE","OVERGROWN JUNGLE","FROSTBITTEN MOON","LAVA WASTELAND","ABANDONED STATION"};for(int i=0;i<5;i++)button(zones[i],w*.23f,h*(.59f-i*.085f));button("BACK TO SPACE RIG",w*.23f,h*.14f);}else{font.draw(ui,"SELECT A TERMINAL",w*.07f,h*.70f);button(prefs.getBoolean("hasSave",false)?"CONTINUE RUN":"MISSION CONTROL",w*.23f,h*.59f);button("NEW DEPLOYMENT",w*.23f,h*.49f);button("HERO ROSTER",w*.23f,h*.39f);button("ARMORY",w*.23f,h*.29f);button("SETTINGS",w*.23f,h*.19f);}}else{
+  if(state==State.MENU||state==State.MISSIONS){ui.end();drawHubMenu(w,h);return;}else{
    Mob activeBoss=null;for(Mob m:mobs)if(m.extractionBoss){activeBoss=m;break;}else if(m.boss&&activeBoss==null)activeBoss=m;
    ui.flush();ui.end();
    float mapSize=92f,mapX=w-mapSize-18f,mapY=h-mapSize-156f;
@@ -219,13 +209,36 @@ SceneAsset loadGltf(String path){SceneAsset asset=new GLTFLoader().load(Gdx.file
   }
   ui.end();
  }
+ void drawHubMenu(float w,float h){
+  float panelX=w*.035f,panelY=h*.105f,panelW=w*.43f,panelH=h*.79f;
+  shapes.begin(ShapeRenderer.ShapeType.Filled);
+  shapes.setColor(.008f,.018f,.034f,.91f);shapes.rect(0,0,w,h);
+  shapes.setColor(.012f,.035f,.058f,.94f);shapes.rect(panelX,panelY,panelW,panelH);
+  shapes.setColor(.018f,.052f,.078f,.88f);shapes.rect(w*.49f,panelY,w*.475f,panelH);
+  shapes.setColor(.98f,.34f,.11f,1f);shapes.rect(panelX,panelY+panelH-4f,panelW,4f);
+  shapes.setColor(.08f,.66f,.82f,1f);shapes.rect(w*.49f,panelY+panelH-3f,w*.475f,3f);
+  shapes.setColor(.08f,.28f,.38f,.65f);for(int i=0;i<7;i++)shapes.rect(w*.51f+i*w*.064f,panelY+18f,1f,panelH-40f);
+  shapes.end();
+  shapes.begin(ShapeRenderer.ShapeType.Line);shapes.setColor(.10f,.42f,.55f,.9f);shapes.rect(panelX,panelY,panelW,panelH);shapes.rect(w*.49f,panelY,w*.475f,panelH);shapes.end();
+  ui.begin();
+  font.setColor(.98f,.42f,.16f,1f);font.getData().setScale(.78f);font.draw(ui,"COSMIC MISFITS  /  DEEP SPACE OPERATIONS",panelX+16f,h*.865f);font.setColor(Color.WHITE);
+  font.getData().setScale(Math.max(1.25f,Math.min(1.9f,w/520f)));font.draw(ui,state==State.MISSIONS?"MISSION SELECT":"SPACE RIG",panelX+16f,h*.805f);font.getData().setScale(.78f);font.setColor(.55f,.76f,.84f,1f);font.draw(ui,state==State.MISSIONS?"CHOOSE A DESTINATION":"ORBITAL COMMAND  •  HUB DECK 01",panelX+17f,h*.765f);font.setColor(Color.WHITE);font.getData().setScale(1f);
+  if(state==State.MISSIONS){String[] zones={"01  CRASH SITE","02  OVERGROWN JUNGLE","03  FROSTBITTEN MOON","04  LAVA WASTELAND","05  ABANDONED STATION"};for(int i=0;i<5;i++)button(zones[i],w*.25f,h*(.675f-i*.092f));button("←  RETURN TO SPACE RIG",w*.25f,h*.155f);}
+  else{button(prefs.getBoolean("hasSave",false)?"▶  CONTINUE EXPEDITION":"▶  MISSION CONTROL",w*.25f,h*.675f);button("＋  NEW DEPLOYMENT",w*.25f,h*.575f);button("◈  HERO ROSTER",w*.25f,h*.475f);button("▣  ARMORY",w*.25f,h*.375f);button("⚙  SYSTEM SETTINGS",w*.25f,h*.275f);}
+  ui.flush();font.getData().setScale(.76f);font.setColor(.98f,.43f,.17f,1f);font.draw(ui,"LIVE SHIP STATUS",w*.525f,h*.85f);font.setColor(Color.WHITE);font.getData().setScale(1f);
+  font.getData().setScale(1.45f);font.draw(ui,state==State.MISSIONS?"DEPLOYMENT BOARD":"THE FRONTIER AWAITS",w*.525f,h*.775f);font.getData().setScale(.82f);font.setColor(.64f,.78f,.85f,1f);
+  if(state==State.MISSIONS){font.draw(ui,"Five hostile regions detected.",w*.525f,h*.715f);font.draw(ui,"Select a zone on the left console.",w*.525f,h*.675f);font.draw(ui,"MISSION PROFILE",w*.525f,h*.565f);font.draw(ui,"• Explore, fight and collect minerals",w*.525f,h*.515f);font.draw(ui,"• Survive escalating enemy waves",w*.525f,h*.475f);font.draw(ui,"• Defeat the guardian to extract",w*.525f,h*.435f);}
+  else{font.draw(ui,"Crew operations are standing by.",w*.525f,h*.715f);font.draw(ui,"Select a terminal to prepare your run.",w*.525f,h*.675f);font.draw(ui,"CREW RECORD",w*.525f,h*.565f);font.draw(ui,"TOTAL ELIMINATIONS     "+totalKills,w*.525f,h*.515f);font.draw(ui,"MINERALS STORED          "+resources,w*.525f,h*.475f);font.draw(ui,"CURRENT PILOT              "+new String[]{"SCOUT","BRUISER","TECH","PHANTOM"}[heroIndex],w*.525f,h*.435f);}
+  font.getData().setScale(.72f);font.setColor(.98f,.43f,.17f,1f);font.draw(ui,"SYSTEMS NOMINAL  •  ORBITAL LINK STABLE",w*.525f,h*.20f);font.setColor(.55f,.7f,.78f,1f);font.draw(ui,"COSMIC MISFITS  /  EXPEDITION FRAMEWORK",w*.525f,h*.155f);font.setColor(Color.WHITE);font.getData().setScale(1f);
+  ui.end();
+ }
  void center(String s,float y,float scale){font.getData().setScale(scale);GlyphLayout layout=new GlyphLayout(font,s);font.draw(ui,s,(Gdx.graphics.getWidth()-layout.width)/2f,y);font.getData().setScale(1);}
  void button(String s,float x,float y){
-  float w=Gdx.graphics.getWidth(),scale=Math.max(1f,w/1000f),bw=s.length()<=2?58f*scale:Math.min(w*.62f,Math.max(170f,(s.length()*9f+52f)*scale)),bh=36f*scale;
+  float w=Gdx.graphics.getWidth(),scale=Math.max(.78f,w/1000f),bw=s.length()<=2?58f*scale:Math.min(w*.62f,Math.max(170f,(s.length()*9f+52f)*scale)),bh=36f*scale;
   ui.flush();ui.end();
-  shapes.begin(ShapeRenderer.ShapeType.Filled);shapes.setColor(.025f,.065f,.105f,.96f);shapes.rect(x-bw/2f,y-bh+5f,bw,bh);shapes.end();
-  shapes.begin(ShapeRenderer.ShapeType.Line);shapes.setColor(.08f,.72f,.92f,.95f);shapes.rect(x-bw/2f,y-bh+5f,bw,bh);shapes.end();
-  ui.begin();GlyphLayout layout=new GlyphLayout(font,s);font.draw(ui,s,x-layout.width/2f,y-5f);
+  shapes.begin(ShapeRenderer.ShapeType.Filled);shapes.setColor(.018f,.045f,.075f,.98f);shapes.rect(x-bw/2f,y-bh+5f,bw,bh);shapes.setColor(.035f,.105f,.15f,.98f);shapes.rect(x-bw/2f,y-bh+5f,bw,3f*scale);shapes.setColor(.98f,.36f,.12f,.98f);shapes.rect(x-bw/2f,y-bh+5f,3.5f*scale,bh);shapes.end();
+  shapes.begin(ShapeRenderer.ShapeType.Line);shapes.setColor(.10f,.48f,.62f,.95f);shapes.rect(x-bw/2f,y-bh+5f,bw,bh);shapes.end();
+  ui.begin();GlyphLayout layout=new GlyphLayout(font,s);font.setColor(.88f,.95f,1f,1f);font.draw(ui,s,x-layout.width/2f,y-5f);font.setColor(Color.WHITE);
  }
  void panel(String title,String[] lines,float y){
   float w=Gdx.graphics.getWidth(),panelW=w*.52f,panelH=lines.length*42f+82f,x=(w-panelW)/2f,bottom=y-panelH+35f;
