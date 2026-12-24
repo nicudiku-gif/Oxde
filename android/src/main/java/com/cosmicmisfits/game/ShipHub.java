@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.BoundingBox;
 import com.badlogic.gdx.math.Quaternion;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector3;
@@ -83,6 +84,21 @@ final class ShipHub implements Disposable {
     float x = 0, z = 1.5f, yaw = 180;
     private float time;
     private final Array<PointLightEx> lamps = new Array<>();
+    private static final class StaticRenderable {
+        final ModelInstance instance;
+        final Vector3 center = new Vector3();
+        final float radius;
+        boolean submitted;
+        StaticRenderable(ModelInstance instance) {
+            this.instance = instance;
+            BoundingBox bounds = new BoundingBox();
+            instance.calculateBoundingBox(bounds, true);
+            bounds.getCenter(center);
+            Vector3 dimensions = bounds.getDimensions(new Vector3());
+            radius = dimensions.len() * .5f + 2f;
+        }
+    }
+    private final Array<StaticRenderable> staticRenderables = new Array<>();
 
     ShipHub(Kit kit) {
         this.kit = kit;
@@ -119,7 +135,22 @@ final class ShipHub implements Disposable {
     }
 
     private void add(ModelInstance instance) {
-        manager.getRenderableProviders().add(instance);
+        staticRenderables.add(new StaticRenderable(instance));
+    }
+
+    /** Submit only ship geometry intersecting the current camera frustum. */
+    private void updateVisibleRenderables() {
+        com.badlogic.gdx.utils.Array<com.badlogic.gdx.graphics.g3d.RenderableProvider> providers = manager.getRenderableProviders();
+        for (StaticRenderable entry : staticRenderables) {
+            boolean visible = camera.frustum.sphereInFrustum(entry.center, entry.radius);
+            if (visible && !entry.submitted) {
+                providers.add(entry.instance);
+                entry.submitted = true;
+            } else if (!visible && entry.submitted) {
+                providers.removeValue(entry.instance, true);
+                entry.submitted = false;
+            }
+        }
     }
 
     /** The kit ships in bright white; dim it so the deck sits in the same night as the planet. */
@@ -140,7 +171,7 @@ final class ShipHub implements Disposable {
         Scene s = Kit.place(kit.ship(name), px, 0, pz, yawDeg, scale, scale, scale);
         // Static ship fittings are submitted as renderables directly. Only the moving crew actor
         // is registered as a Scene, so SceneManager does not tick dozens of static glTF scenes.
-        manager.getRenderableProviders().add(s.modelInstance);
+        add(s.modelInstance);
         return s;
     }
 
@@ -367,6 +398,7 @@ final class ShipHub implements Disposable {
                 4f + MathUtils.cos(time * .35f) * 1.4f, -30 + MathUtils.sin(time * .5f) * 40, K, K, K);
         lamps.get(1).intensity = 14f + MathUtils.sin(time * 4f) * 6f;
         lamps.get(0).intensity = 20f + MathUtils.sin(time * 1.7f) * 4f;
+        updateVisibleRenderables();
     }
 
     void resize(int w, int h) {
