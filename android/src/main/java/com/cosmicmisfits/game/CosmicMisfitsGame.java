@@ -89,7 +89,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
             kit = new Kit();
             prefs = Gdx.app.getPreferences("cosmic-misfits-save");
             lifetimeMinerals = prefs.getInteger("totalResources", 0);
-            quality = MathUtils.clamp(prefs.getInteger("graphics", 2), 0, 2);
+            quality = MathUtils.clamp(prefs.getInteger("graphics", 1), 0, 2);
             weapon = MathUtils.clamp(prefs.getInteger("weapon", 0), 0, 5);
             vibration = prefs.getBoolean("vibration", true);
             musicVol = prefs.getFloat("music", .7f);
@@ -475,8 +475,8 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
             deathSoundCooldown = .12f;
         }
         lifetimeMinerals += mob.boss ? 20 : 1;
-        fx.burst(mob.x, 1f, mob.z, mob.boss ? Ui.AMBER : Ui.CYAN, mob.boss ? 90 : 24, mob.boss ? 11f : 6f, mob.boss ? .6f : .35f, .7f);
-        if (!mob.boss) fx.burst(mob.x, .8f, mob.z, Ui.VIOLET, 10, 4f, .25f, .38f);
+        fx.burst(mob.x, 1f, mob.z, mob.boss ? Ui.AMBER : Ui.CYAN, mob.boss ? 36 : 10, mob.boss ? 9f : 5f, mob.boss ? .5f : .3f, .55f);
+        if (!mob.boss) fx.burst(mob.x, .8f, mob.z, Ui.VIOLET, 5, 4f, .22f, .32f);
         fx.ring(mob.x, mob.z, mob.boss ? Ui.AMBER : Ui.VIOLET, mob.boss ? 7f : 1.8f, .45f);
         saveProgress();
     }
@@ -560,7 +560,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
                 play(levelUpSfx, 1);
                 levelFlash = 1.2f;
                 fx.ring(sim.x, sim.z, Ui.CYAN, 9f, .8f);
-        fx.burst(sim.x, 1f, sim.z, Ui.CYAN, 110, 10f, .4f, .9f);
+        fx.burst(sim.x, 1f, sim.z, Ui.CYAN, 40, 8f, .35f, .7f);
                 go(State.LEVELUP);
             }
         } else if (state == State.DEPLOY && stateTime >= DEPLOY_TIME) {
@@ -573,7 +573,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     private void emitTrails(float dt) {
         trailTimer -= dt;
         if (trailTimer > 0) return;
-        trailTimer = .025f;
+        trailTimer = .055f;
         for (Sim.Shot s : sim.shots) {
             float size = s.type == 4 ? .55f : s.type == 2 ? .7f : s.type == 5 ? .6f : .32f;
             fx.trail(s.x, 1.1f, s.z, WEAPON_COLORS[s.type], size, s.type == 3 ? .1f : .14f);
