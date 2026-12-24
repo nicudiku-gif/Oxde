@@ -80,6 +80,7 @@ final class Planet implements Disposable {
     private final Model[] crystalModels = new Model[3];
     private final Model shadowModel, emberModel, cyanPool;
     private final PointLightEx[] lights = new PointLightEx[3];
+    private final Vector3 lightPosition = new Vector3();
     private final Kit kit;
     private int poolUsed;
     float viewRadius = 34;
@@ -395,7 +396,8 @@ final class Planet implements Disposable {
 
     /** Puts one of the four point lights at a player-relative position. */
     void light(int index, Color color, float rx, float y, float rz, float intensity, float range) {
-        lights[index].set(color, new Vector3(rx, y, rz), intensity, range);
+        lightPosition.set(rx, y, rz);
+        lights[index].set(color, lightPosition, intensity, range);
     }
 
     /** Fills the renderable list with what is near (px, pz); actors are appended by the caller. */
