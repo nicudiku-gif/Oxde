@@ -13,7 +13,7 @@ The Android build downloads a curated subset of free CC0 Quaternius assets from 
 
 The game uses the `gdx-gltf` PBR scene renderer with directional lighting. The workflow validates every external glTF buffer and image reference before compiling.
 
-The ship hub also includes a small CC0 GLB set from Grab3D under `android/src/main/assets/models/ship/`: a complete low-poly ship, corridor, bridge console, viewport wall, and airlock. Each asset has its source license/provenance notice and manifest beside it. Interior JPEGs are downscaled to a 512-pixel maximum edge for mobile memory use. The asset comparison, download sizes, texture budget, and caveats are recorded in [`docs/ASSET_AUDIT.md`](docs/ASSET_AUDIT.md).
+The ship hub also includes a small CC0 GLB set from Grab3D under `android/src/main/assets/models/ship/`: a complete low-poly ship, corridor, bridge console, viewport wall, and airlock. Each asset is fetched by the Android CI workflow from its exact Grab3D model page, with its source license/provenance notice and manifest. The Replit workspace's measured 512-pixel optimized copies are documented in the audit; the CI workflow currently stages the publisher's original GLB downloads, so those optimized size figures are not claimed for the CI downloads. The asset comparison, download sizes, texture budget, and caveats are recorded in [`docs/ASSET_AUDIT.md`](docs/ASSET_AUDIT.md).
 
 ## Current playable systems
 
