@@ -190,7 +190,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
    ui.begin();
    font.getData().setScale(1f);
    font.draw(ui,"VITALS",26,h-27);
-   font.draw(ui,"HP  "+(int)hp+" / "+(int)maxHp",26,h-62);
+   font.draw(ui,"HP  "+(int)hp+" / "+(int)maxHp,26,h-62);
    font.draw(ui,"LVL "+level+"   XP "+(int)xp+" / "+(level*7),26,h-88);
    font.draw(ui,zoneName,w*.43f,h-28);font.draw(ui,"OBJ: "+(activeBoss!=null?"DEFEAT BOSS":"SURVIVE"),w*.43f,h-46);font.draw(ui,"ELIMINATED  "+kills,w*.43f,h-64);
    font.draw(ui,"MINERALS  "+resources,w*.43f,h-82);font.draw(ui,"CONTRACT  ELIMINATE "+contractTarget+"  "+contractProgress+"/"+contractTarget,w*.43f,h-154);font.draw(ui,"WEAPON  "+new String[]{"ASSAULT RIFLE","SHOTGUN","FLAMETHROWER","LASER","ROCKET LAUNCHER","PLASMA CANNON"}[weaponType],w*.43f,h-100);font.draw(ui,notice,w*.43f,h-118);if(activeBoss!=null)font.draw(ui,activeBoss.extractionBoss?"EXTRACTION GUARDIAN":"ELITE BOSS",w*.43f,h-136);
