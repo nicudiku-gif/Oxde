@@ -2,7 +2,7 @@ name: Build COSMIC MISFITS Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, replit-full-overhaul]
   workflow_dispatch:
 
 permissions:
