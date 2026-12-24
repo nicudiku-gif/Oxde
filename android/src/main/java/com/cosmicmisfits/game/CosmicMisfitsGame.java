@@ -178,7 +178,7 @@ SceneAsset loadGltf(String path){SceneAsset asset=new GLTFLoader().load(Gdx.file
    shapes.end();
    ui.begin();
    center("COSMIC MISFITS",h*.82f,1.8f);font.getData().setScale(.82f);font.draw(ui,"SPACE RIG  //  ORBITAL HUB",w*.065f,h*.76f);font.getData().setScale(1f);
-   if(state==State.MISSIONS){font.draw(ui,"MISSION CONTROL  /  DEPLOYMENT",w*.07f,h*.70f);String[] zones={"CRASH SITE","OVERGROWN JUNGLE","FROSTBITTEN MOON","LAVA WASTELAND","ABANDONED STATION"};for(int i=0;i<5;i++)button(zones[i],w*.23f,h*(.59f-i*.085f));button("BACK TO SPACE RIG",w*.23f,h*.14f);}else{font.draw(ui,"SELECT A TERMINAL",w*.07f,h*.70f);button(prefs.getBoolean("hasSave",false)?"CONTINUE RUN":"MISSION CONTROL",w*.23f,h*.59f);button("NEW DEPLOYMENT",w*.23f,h*.49f);button("HERO ROSTER",w*.23f,h*.39f);button("ARMORY",w*.23f,h*.29f);button("SETTINGS",w*.23f,h*.19f);}else{
+   if(state==State.MISSIONS){font.draw(ui,"MISSION CONTROL  /  DEPLOYMENT",w*.07f,h*.70f);String[] zones={"CRASH SITE","OVERGROWN JUNGLE","FROSTBITTEN MOON","LAVA WASTELAND","ABANDONED STATION"};for(int i=0;i<5;i++)button(zones[i],w*.23f,h*(.59f-i*.085f));button("BACK TO SPACE RIG",w*.23f,h*.14f);}else{font.draw(ui,"SELECT A TERMINAL",w*.07f,h*.70f);button(prefs.getBoolean("hasSave",false)?"CONTINUE RUN":"MISSION CONTROL",w*.23f,h*.59f);button("NEW DEPLOYMENT",w*.23f,h*.49f);button("HERO ROSTER",w*.23f,h*.39f);button("ARMORY",w*.23f,h*.29f);button("SETTINGS",w*.23f,h*.19f);}}else{
    Mob activeBoss=null;for(Mob m:mobs)if(m.extractionBoss){activeBoss=m;break;}else if(m.boss&&activeBoss==null)activeBoss=m;
    ui.flush();ui.end();
    float mapSize=92f,mapX=w-mapSize-18f,mapY=h-mapSize-156f;
