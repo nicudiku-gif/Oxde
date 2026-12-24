@@ -71,6 +71,8 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     private Scene menuShip, menuPlanet, hubPlanet, hubHero, hero;
     private String heroAnimation = "", hubAnimation = "";
     private SceneAsset[] enemyAssets;
+    private com.badlogic.gdx.graphics.g3d.Model mobShadowModel;
+    private com.badlogic.gdx.graphics.g3d.ModelInstance hubShadow, heroShadow, heroRing;
     private float heroYaw = 180, hubYaw = 180;
     private float hitSoundCooldown, hurtCooldown, deathSoundCooldown, trailTimer, muzzle;
 
