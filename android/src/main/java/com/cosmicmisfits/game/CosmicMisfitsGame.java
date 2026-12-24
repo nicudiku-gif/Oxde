@@ -765,7 +765,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         profileAnimated = used + 1;
         profileRenderables = list.size;
         profileShadowDecals = planet.visibleShadowDecals + used + 1;
-        profileLights = 3;
+        profileLights = 4;
 
         Sim.Mob boss = sim.activeBoss();
         planet.light(0, WARM, 0, 5f, 0, 30f, 12f);
