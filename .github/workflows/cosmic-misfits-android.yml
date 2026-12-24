@@ -2,7 +2,7 @@ name: Build COSMIC MISFITS Android APK
 
 on:
   push:
-    branches: [main, cosmic-misfits-development, cosmic-misfits-ui-stage, cosmic-misfits-gameplay-stage]
+    branches: [main, cosmic-misfits-development, cosmic-misfits-hub-polish, cosmic-misfits-ui-stage, cosmic-misfits-gameplay-stage]
   workflow_dispatch:
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/agentkaerf/FreeModels.git /tmp/cc0-models
           cd /tmp/cc0-models
-          git sparse-checkout set --skip-checks "Sci-Fi Essentials Kit[Standard]/glTF" "Ultimate Space Kit - March 2023/Characters/GLTF" "Ultimate Space Kit - March 2023/Environment/GLTF" "Cube World - Aug 2023/Environment/glTF" "Cube World - Aug 2023/Blocks/glTF"
+          git sparse-checkout set --skip-checks "Sci-Fi Essentials Kit[Standard]/glTF" "Ultimate Space Kit - March 2023/Characters/GLTF" "Ultimate Space Kit - March 2023/Environment/GLTF" "Cube World - Aug 2023/Environment/glTF" "Cube World - Aug 2023/Blocks/glTF" "Modular SciFi MegaKit[Standard]/glTF"
           cd "$GITHUB_WORKSPACE"
           ROOT=/tmp/cc0-models
           ESS="$ROOT/Sci-Fi Essentials Kit[Standard]/glTF"
@@ -44,6 +44,32 @@ jobs:
           done
           git -C "$ROOT" show HEAD:"Sci-Fi Essentials Kit[Standard]/License_Standard.txt" > "$DEST/licenses/Sci-Fi-Essentials-CC0.txt"
           git -C "$ROOT" show HEAD:"Ultimate Space Kit - March 2023/License.txt" > "$DEST/licenses/Ultimate-Space-Kit-CC0.txt"
+          # Selected Quaternius Modular SciFi MegaKit pieces for the Space Rig hub (CC0).
+          MOD="$ROOT/Modular SciFi MegaKit[Standard]/glTF"
+          mkdir -p "$DEST/modular"
+          for spec in \
+            "Platforms/Platform_Metal" \
+            "Platforms/Platform_DarkPlates" \
+            "Platforms/Door_Frame_SquareTall" \
+            "Platforms/Door_Metal" \
+            "Columns/Column_Astra" \
+            "Walls/ShortWall_AccentStrip_Straight" \
+            "Walls/ShortWall_MetalPlates_Straight" \
+            "Props/Prop_Light_Wide" \
+            "Props/Prop_Light_Floor" \
+            "Props/Prop_Vent_Big" \
+            "Props/Prop_Rail_4"; do
+            category=${spec%%/*}
+            model=${spec##*/}
+            cp "$MOD/$category/$model.gltf" "$MOD/$category/$model.bin" "$DEST/modular/"
+          done
+          for texture in \
+            T_Trim_01_Normal.png T_Trim_01_BaseColor_Red.png T_Trim_01_ORM.png \
+            T_Trim_02_Normal.png T_Trim_02_BaseColor_Red.png T_Trim_02_ORM.png \
+            T_Trim_03_Normal.png T_Trim_03_BaseColor.png T_Trim_03_ORM.png; do
+            cp "$ESS/$texture" "$DEST/modular/"
+          done
+          cp "$ROOT/Modular SciFi MegaKit[Standard]/License_Standard.txt" "$DEST/licenses/Modular-SciFi-MegaKit-CC0.txt"
           mkdir -p "$DEST/cubeworld"
           for model in Tree_1 Tree_2 Tree_3 Bamboo Bamboo_Mid Bush Crystal_Big Crystal_Small DeadTree_1 Mushroom Rock1 Rock2 Grass_Big; do
             cp "$ROOT/Cube World - Aug 2023/Environment/glTF/$model.gltf" "$DEST/cubeworld/"
