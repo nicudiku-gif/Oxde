@@ -25,7 +25,7 @@ jobs:
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/agentkaerf/FreeModels.git /tmp/cc0-models
           cd /tmp/cc0-models
-          git sparse-checkout set --skip-checks "Sci-Fi Essentials Kit[Standard]/glTF" "Ultimate Space Kit - March 2023/Characters/GLTF" "Ultimate Space Kit - March 2023/Environment/GLTF"
+          git sparse-checkout set --skip-checks "Sci-Fi Essentials Kit[Standard]/glTF" "Ultimate Space Kit - March 2023/Characters/GLTF" "Ultimate Space Kit - March 2023/Environment/GLTF" "Cube World - Aug 2023/Environment/glTF" "Cube World - Aug 2023/Blocks/glTF"
           cd "$GITHUB_WORKSPACE"
           ROOT=/tmp/cc0-models
           ESS="$ROOT/Sci-Fi Essentials Kit[Standard]/glTF"
@@ -44,8 +44,17 @@ jobs:
           done
           git -C "$ROOT" show HEAD:"Sci-Fi Essentials Kit[Standard]/License_Standard.txt" > "$DEST/licenses/Sci-Fi-Essentials-CC0.txt"
           git -C "$ROOT" show HEAD:"Ultimate Space Kit - March 2023/License.txt" > "$DEST/licenses/Ultimate-Space-Kit-CC0.txt"
+          mkdir -p "$DEST/cubeworld"
+          for model in Tree_1 Tree_2 Tree_3 Bamboo Bamboo_Mid Bush Crystal_Big Crystal_Small DeadTree_1 Mushroom Rock1 Rock2 Grass_Big; do
+            cp "$ROOT/Cube World - Aug 2023/Environment/glTF/$model.gltf" "$DEST/cubeworld/"
+          done
+          for model in Block_Ice Block_Snow Block_Coal Block_Crystal Block_Stone Block_Metal Block_Dirt; do
+            cp "$ROOT/Cube World - Aug 2023/Blocks/glTF/$model.gltf" "$DEST/cubeworld/"
+          done
+          printf "Cube World Kit by Quaternius — CC0 1.0 Public Domain: https://creativecommons.org/publicdomain/zero/1.0/\nOfficial pack: https://quaternius.com/packs/cubeworldkit\n" > "$DEST/cubeworld/LICENSE.txt"
           echo "Selected CC0 models staged:"
           du -sh "$DEST"
+          for model in Tree_1 Tree_2 Tree_3 Bamboo Bamboo_Mid Bush Crystal_Big Crystal_Small DeadTree_1 Mushroom Rock1 Rock2 Grass_Big Block_Ice Block_Snow Block_Coal Block_Crystal Block_Stone Block_Metal Block_Dirt; do test -s "$DEST/cubeworld/$model.gltf"; done
           find "$DEST" -name '*.gltf' | wc -l
       - name: Fetch CC0 sci-fi music and sound effects
         run: |
