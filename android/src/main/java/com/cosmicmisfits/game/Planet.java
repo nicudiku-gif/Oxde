@@ -79,14 +79,14 @@ final class Planet implements Disposable {
     private final Array<ModelInstance> instancePool = new Array<>();
     private final Model[] crystalModels = new Model[3];
     private final Model shadowModel, emberModel, cyanPool;
-    private final PointLightEx[] lights = new PointLightEx[4];
+    private final PointLightEx[] lights = new PointLightEx[3];
     private final Kit kit;
     private int poolUsed;
     float viewRadius = 34;
 
     Planet(Kit kit, Array<Sim.Obstacle> obstacles, Array<Sim.Pickup> pickups, int quality) {
         this.kit = kit;
-        manager = new SceneManager(48);
+        manager = Kit.mobileSceneManager(48, 1, 3);
         camera = new PerspectiveCamera(40, 16, 9);
         camera.near = 1f;
         camera.far = 90f;
@@ -101,11 +101,6 @@ final class Planet implements Disposable {
         key.baseColor.set(1f, .52f, .43f, 1);
         key.intensity = .72f;
         manager.environment.add(key);
-        DirectionalLightEx rim = new DirectionalLightEx();
-        rim.direction.set(.9f, -.5f, .6f).nor();
-        rim.baseColor.set(.28f, .45f, 1f, 1);
-        rim.intensity = .82f;
-        manager.environment.add(rim);
         for (int i = 0; i < lights.length; i++) {
             lights[i] = new PointLightEx();
             lights[i].set(Color.BLACK, new Vector3(0, -50, 0), 0f, 12f);
