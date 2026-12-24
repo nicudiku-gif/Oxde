@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.VertexAttributes.Usage;
 import com.badlogic.gdx.graphics.g3d.Material;
 import com.badlogic.gdx.graphics.g3d.Model;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
+import com.badlogic.gdx.graphics.g3d.shaders.DepthShader;
 import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute;
@@ -29,9 +30,25 @@ import net.mgsx.gltf.scene3d.attributes.PBRFloatAttribute;
 import net.mgsx.gltf.scene3d.attributes.PBRTextureAttribute;
 import net.mgsx.gltf.scene3d.scene.Scene;
 import net.mgsx.gltf.scene3d.scene.SceneAsset;
+import net.mgsx.gltf.scene3d.shaders.PBRShaderConfig;
+import net.mgsx.gltf.scene3d.shaders.PBRShaderProvider;
 
 /** Shared asset cache plus the few generated meshes and textures (floors, crystals, decals). */
 final class Kit implements Disposable {
+    /** PBR shader variants sized for this game's actual mobile light budget. */
+    static net.mgsx.gltf.scene3d.scene.SceneManager mobileSceneManager(int maxBones, int directionalLights, int pointLights) {
+        PBRShaderConfig color = PBRShaderProvider.createDefaultConfig();
+        color.numBones = maxBones;
+        color.numDirectionalLights = directionalLights;
+        color.numPointLights = pointLights;
+        color.numSpotLights = 0;
+        DepthShader.Config depth = PBRShaderProvider.createDefaultDepthConfig();
+        depth.numBones = maxBones;
+        return new net.mgsx.gltf.scene3d.scene.SceneManager(
+                PBRShaderProvider.createDefault(color),
+                PBRShaderProvider.createDefaultDepth(depth));
+    }
+
     private final HashMap<String, SceneAsset> assets = new HashMap<>();
     private final Array<Disposable> owned = new Array<>();
     final Texture soft = own(Ui.radial(64, 1.3f));
