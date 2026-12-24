@@ -69,6 +69,7 @@ final class Planet implements Disposable {
     }
 
     final SceneManager manager;
+    int visibleShadowDecals;
     final PerspectiveCamera camera;
     final Array<Prop> props = new Array<>();
     final Array<Cluster> clusters = new Array<>();
@@ -405,6 +406,7 @@ final class Planet implements Disposable {
         Array<RenderableProvider> out = manager.getRenderableProviders();
         out.clear();
         poolUsed = 0;
+        visibleShadowDecals = 0;
         for (int cz = 0; cz < CHUNKS; cz++) {
             for (int cx = 0; cx < CHUNKS; cx++) {
                 float rx = Sim.delta(px, cx * CHUNK + CHUNK / 2), rz = Sim.delta(pz, cz * CHUNK + CHUNK / 2);
@@ -420,6 +422,7 @@ final class Planet implements Disposable {
             out.add(p.instance);
             p.shadow.transform.setTranslation(rx, .03f, rz);
             out.add(p.shadow);
+            visibleShadowDecals++;
             if (p.light != null) {
                 p.light.transform.setTranslation(rx, .05f, rz);
                 out.add(p.light);
