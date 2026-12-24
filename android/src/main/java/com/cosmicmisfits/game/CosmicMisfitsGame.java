@@ -150,7 +150,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
    shapes.setColor(.012f,.025f,.05f,.82f);shapes.rect(w*.22f,h*.13f,w*.56f,h*.67f);
    shapes.end();
    shapes.begin(ShapeRenderer.ShapeType.Line);
-   shapes.setColor(.08f,.72f,.92f,.95f);shapes.rect(w*.22f,h*.16f,w*.56f,h*.64f);
+   shapes.setColor(.08f,.72f,.92f,.95f);shapes.rect(w*.22f,h*.13f,w*.56f,h*.67f);
    shapes.end();
    ui.begin();
    center("COSMIC MISFITS",h*.72f,2.1f);
