@@ -92,7 +92,7 @@ final class ShipHub implements Disposable {
         StaticRenderable(ModelInstance instance) {
             this.instance = instance;
             BoundingBox bounds = new BoundingBox();
-            instance.calculateBoundingBox(bounds, true);
+            instance.calculateBoundingBox(bounds);
             bounds.getCenter(center);
             Vector3 dimensions = bounds.getDimensions(new Vector3());
             radius = dimensions.len() * .5f + 2f;
