@@ -235,7 +235,7 @@ SceneAsset loadGltf(String path){SceneAsset asset=new GLTFLoader().load(Gdx.file
   shapes.begin(ShapeRenderer.ShapeType.Line);shapes.setColor(.10f,.42f,.55f,.9f);shapes.rect(panelX,panelY,panelW,panelH);shapes.rect(w*.49f,panelY,w*.475f,panelH);shapes.end();
   ui.begin();
   font.setColor(.98f,.42f,.16f,1f);font.getData().setScale(.78f);font.draw(ui,"COSMIC MISFITS  /  DEEP SPACE OPERATIONS",panelX+16f,h*.865f);font.setColor(Color.WHITE);
-  font.getData().setScale(Math.max(1.25f,Math.min(1.9f,w/520f)));font.draw(ui,state==State.MISSIONS?"MISSION SELECT":"SPACE RIG",panelX+16f,h*.805f);font.getData().setScale(.78f);font.setColor(.55f,.76f,.84f,1f);font.draw(ui,state==State.MISSIONS?"CHOOSE A DESTINATION":"ORBITAL COMMAND  •  HUB DECK 01",panelX+17f,h*.765f);font.setColor(Color.WHITE);font.getData().setScale(1f);
+  font.getData().setScale(Math.max(1.25f,Math.min(1.9f,w/520f)));font.draw(ui,state==State.MISSIONS?"MISSION SELECT":"SPACE RIG",panelX+16f,h*.805f);font.getData().setScale(.78f);font.setColor(.55f,.76f,.84f,1f);font.draw(ui,state==State.MISSIONS?"CHOOSE A DESTINATION":"ORBITAL COMMAND  /  HUB DECK 01",panelX+17f,h*.765f);font.setColor(Color.WHITE);font.getData().setScale(1f);
   if(state==State.MISSIONS){String[] zones={"01  CRASH SITE","02  OVERGROWN JUNGLE","03  FROSTBITTEN MOON","04  LAVA WASTELAND","05  ABANDONED STATION"};for(int i=0;i<5;i++)button(zones[i],w*.25f,h*(.675f-i*.092f));button("RETURN TO SPACE RIG",w*.25f,h*.155f);}
   else{button(prefs.getBoolean("hasSave",false)?"CONTINUE EXPEDITION":"MISSION CONTROL",w*.25f,h*.675f);button("NEW DEPLOYMENT",w*.25f,h*.575f);button("HERO ROSTER",w*.25f,h*.475f);button("ARMORY",w*.25f,h*.375f);button("SYSTEM SETTINGS",w*.25f,h*.275f);}
   ui.flush();font.getData().setScale(.76f);font.setColor(.98f,.43f,.17f,1f);font.draw(ui,"LIVE SHIP STATUS",w*.525f,h*.85f);font.setColor(Color.WHITE);font.getData().setScale(1f);
@@ -250,7 +250,7 @@ SceneAsset loadGltf(String path){SceneAsset asset=new GLTFLoader().load(Gdx.file
   float w=Gdx.graphics.getWidth(),scale=Math.max(.78f,w/1000f),bw=s.length()<=2?58f*scale:Math.min(w*.62f,Math.max(170f,(s.length()*9f+52f)*scale)),bh=36f*scale;
   ui.flush();ui.end();
   shapes.begin(ShapeRenderer.ShapeType.Filled);shapes.setColor(.018f,.045f,.075f,.98f);shapes.rect(x-bw/2f,y-bh+5f,bw,bh);shapes.setColor(.035f,.105f,.15f,.98f);shapes.rect(x-bw/2f,y-bh+5f,bw,3f*scale);shapes.setColor(.98f,.36f,.12f,.98f);shapes.rect(x-bw/2f,y-bh+5f,3.5f*scale,bh);shapes.end();
-  shapes.begin(ShapeRenderer.ShapeType.Line);shapes.setColor(.10f,.48f,.62f,.95f);shapes.rect(x-bw/2f,y-bh+5f,bw,bh);shapes.end();
+  float pulse=.72f+.28f*(float)Math.sin(hubClock*2.4f);shapes.begin(ShapeRenderer.ShapeType.Line);shapes.setColor(.10f,.48f,.62f,pulse);shapes.rect(x-bw/2f,y-bh+5f,bw,bh);shapes.end();
   ui.begin();GlyphLayout layout=new GlyphLayout(font,s);font.setColor(.88f,.95f,1f,1f);font.draw(ui,s,x-layout.width/2f,y-5f);font.setColor(Color.WHITE);
  }
  void panel(String title,String[] lines,float y){
