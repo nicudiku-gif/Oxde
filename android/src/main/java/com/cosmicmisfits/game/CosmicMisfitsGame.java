@@ -347,7 +347,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
 
     void setQuality(int q) {
         quality = q;
-        planet.setQuality(q);
+        if (planet != null) planet.setQuality(q);
         fx.density = densityFor(q);
         savePreferences();
         click();
