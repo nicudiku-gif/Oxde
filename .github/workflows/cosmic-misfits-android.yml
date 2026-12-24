@@ -38,10 +38,9 @@ jobs:
           for texture in T_Enemies_Normal.png T_Enemies_BaseColor_png.png T_Enemies_ORM.png T_Enemies_Large_Normal.png T_Enemies_Large_BaseColor.png T_Enemies_Large_ORM.png T_Props_Batch1_Normal.png T_Props_Batch1_BaseColor.png T_Props_Batch1_ORM.png T_Props_Batch2_Normal.png T_Props_Batch2_BaseColor.png T_Props_Batch2_ORM.png T_Trim_01_Normal.png T_Trim_01_BaseColor_Red.png T_Trim_01_ORM.png T_Trim_02_Normal.png T_Trim_02_BaseColor.png T_Trim_02_BaseColor_Red.png T_Trim_02_ORM.png T_Trim_03_Normal.png T_Trim_03_BaseColor.png T_Trim_03_Cables.png T_Trim_03_ORM.png; do
             cp "$ESS/$texture" "$DEST/essentials/"
           done
-          cp "$SPACE/Characters/GLTF/Astronaut_BarbaraTheBee.gltf" "$DEST/space/Characters/GLTF/"
-          for model in Rock_Large_1 Rock_1 Rock_2 Building_L House_Single MetalSupport; do
-            cp "$SPACE/Environment/GLTF/$model.gltf" "$DEST/space/Environment/GLTF/"
-          done
+          # Copy complete model packs, including every referenced .bin and texture dependency.
+          cp -a "$SPACE/Characters/GLTF/." "$DEST/space/Characters/GLTF/"
+          cp -a "$SPACE/Environment/GLTF/." "$DEST/space/Environment/GLTF/"
           git -C "$ROOT" show HEAD:"Sci-Fi Essentials Kit[Standard]/License_Standard.txt" > "$DEST/licenses/Sci-Fi-Essentials-CC0.txt"
           git -C "$ROOT" show HEAD:"Ultimate Space Kit - March 2023/License.txt" > "$DEST/licenses/Ultimate-Space-Kit-CC0.txt"
           echo "Selected CC0 models staged:"
