@@ -75,6 +75,7 @@ final class ShipHub implements Disposable {
     private final Kit kit;
     private Node hatch;
     private final Quaternion hatchClosed = new Quaternion();
+    private final Quaternion hatchRotation = new Quaternion();
     private Scene airlock, drone;
     private final Array<ModelInstance> blinkers = new Array<>();
     float hatchAngle;
@@ -359,7 +360,8 @@ final class ShipHub implements Disposable {
         camera.update();
         float target = airlockOpen ? 110 : 0;
         hatchAngle += MathUtils.clamp(target - hatchAngle, -dt * 160, dt * 160);
-        hatch.rotation.set(hatchClosed).mul(new Quaternion(Vector3.Y, -hatchAngle));
+        hatchRotation.setFromAxis(Vector3.Y, -hatchAngle);
+        hatch.rotation.set(hatchClosed).mul(hatchRotation);
         airlock.modelInstance.calculateTransforms();
         Kit.place(drone, 5.2f + MathUtils.sin(time * .5f) * 1.6f, 1.6f + MathUtils.sin(time * 2.2f) * .15f,
                 4f + MathUtils.cos(time * .35f) * 1.4f, -30 + MathUtils.sin(time * .5f) * 40, K, K, K);
