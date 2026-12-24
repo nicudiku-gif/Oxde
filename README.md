@@ -13,9 +13,12 @@ The Android build downloads a curated subset of free CC0 Quaternius assets from 
 
 The game uses the `gdx-gltf` PBR scene renderer with directional lighting. The workflow validates every external glTF buffer and image reference before compiling.
 
+The ship hub also includes a small CC0 GLB set from Grab3D under `android/src/main/assets/models/ship/`: a complete low-poly ship, corridor, bridge console, viewport wall, and airlock. Each asset is fetched by the Android CI workflow from its exact Grab3D model page, with its source license/provenance notice and manifest. The Replit workspace's measured 512-pixel optimized copies are documented in the audit; the CI workflow currently stages the publisher's original GLB downloads, so those optimized size figures are not claimed for the CI downloads. The asset comparison, download sizes, texture budget, and caveats are recorded in [`docs/ASSET_AUDIT.md`](docs/ASSET_AUDIT.md).
+
 ## Current playable systems
 
-- Landscape Android launcher and 3D cave / outpost arena.
+- Landscape Android launcher, safe navigable ship hub, and 3D cave / outpost mission.
+- Hub mission terminal, persistent weapon loadout, movable airlock hatches, and touch-friendly flight-deck navigation.
 - Animated player and alien enemies.
 - Touch joystick, camera follow and nearest-target automatic firing.
 - Six weapon modes: assault rifle, shotgun, flamethrower, laser, rocket launcher and plasma cannon.
@@ -26,6 +29,7 @@ The game uses the `gdx-gltf` PBR scene renderer with directional lighting. The w
 - Styled HUD, movement joystick, pause menu, settings and game-over summary.
 - CC0 ambient soundtrack and distinct weapon, impact, enemy, level-up, victory and UI sound effects.
 - Functional music and SFX volume controls; graphics preset, vibration and sensitivity settings are saved locally.
+- Branded native Android launch artwork stays visible until the first initialized game frame; startup failures show an error instead of simulated progress.
 
 ## Build
 
@@ -50,6 +54,10 @@ APK output: `android/build/outputs/apk/debug/android-debug.apk`.
 ## Remaining work
 
 This is an evolving playable build, not a finished commercial release. Remaining work includes deeper weapon evolutions and synergies, more enemy variety and attack patterns, a more visible extraction sequence, stronger VFX and shadows, broader persistent progression, balance tuning and hands-on testing on physical Android devices. The emulator smoke test is not a substitute for testing on the target phone.
+
+## Overhaul verification status
+
+Java source compilation and Android XML well-formedness checks pass, and the selected GLB assets, embedded image sizes, license notices, and scene budgets are recorded in [`docs/ASSET_AUDIT.md`](docs/ASSET_AUDIT.md). No APK was built or packaged for this overhaul. Android resource linking, emulator launch/splash verification, and physical-device performance remain unverified until an APK build is separately authorized.
 
 
 ## Audio asset notes

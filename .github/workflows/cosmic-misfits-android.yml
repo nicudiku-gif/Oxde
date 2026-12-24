@@ -47,6 +47,49 @@ jobs:
           echo "Selected CC0 models staged:"
           du -sh "$DEST"
           find "$DEST" -name '*.gltf' | wc -l
+      - name: Fetch the exact CC0 Grab3D ship models used by the Replit hub
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST=android/src/main/assets/models/ship
+          mkdir -p "$DEST"
+          fetch_grab3d() {
+            slug="$1"
+            glb="$2"
+            curl --fail --location --silent --show-error --retry 3 "https://grab3d.com/dl/$slug/$glb" -o "$DEST/$glb"
+            curl --fail --location --silent --show-error --retry 3 "https://grab3d.com/dl/$slug/LICENSE.txt" -o "$DEST/$slug-LICENSE.txt"
+            curl --fail --location --silent --show-error --retry 3 "https://grab3d.com/dl/$slug/manifest.json" -o "$DEST/$slug-manifest.json"
+            test -s "$DEST/$glb"
+            test -s "$DEST/$slug-LICENSE.txt"
+            test -s "$DEST/$slug-manifest.json"
+          }
+          fetch_grab3d low-poly-spaceship low-poly-spaceship.glb
+          fetch_grab3d spaceship-corridor-straight spaceship-corridor-straight.glb
+          fetch_grab3d spaceship-bridge-console spaceship-bridge-console-light.glb
+          fetch_grab3d spaceship-viewport-window-large spaceship-viewport-window-large.glb
+          fetch_grab3d spaceship-airlock-door spaceship-airlock-door.glb
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android/src/main/assets/models/ship")
+          models = sorted(root.glob("*.glb"))
+          expected = {
+              "low-poly-spaceship.glb",
+              "spaceship-corridor-straight.glb",
+              "spaceship-bridge-console-light.glb",
+              "spaceship-viewport-window-large.glb",
+              "spaceship-airlock-door.glb",
+          }
+          actual = {p.name for p in models}
+          if actual != expected:
+              raise SystemExit(f"Unexpected ship model set: {sorted(actual)}")
+          for path in models:
+              data = path.read_bytes()
+              if len(data) < 20 or data[:4] != b"glTF":
+                  raise SystemExit(f"Invalid GLB header: {path}")
+              if int.from_bytes(data[4:8], "little") != 2 or int.from_bytes(data[8:12], "little") != len(data):
+                  raise SystemExit(f"Invalid GLB v2 length/version: {path}")
+          print(f"Validated {len(models)} exact Grab3D ship GLBs and their CC0 provenance files.")
+          PY
       - name: Fetch CC0 sci-fi music and sound effects
         run: |
           mkdir -p android/src/main/assets/audio/kenney android/src/main/assets/audio/o-moba
