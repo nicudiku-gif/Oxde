@@ -40,6 +40,7 @@ final class Ui implements Disposable {
 
     final SpriteBatch batch = new SpriteBatch();
     private final BitmapFont font;
+    private final float fontScaleBase;
     private final GlyphLayout layout = new GlyphLayout();
     private final Texture white, glow;
     private final TextureRegion whiteRegion;
@@ -60,10 +61,19 @@ final class Ui implements Disposable {
         p.dispose();
         whiteRegion = new TextureRegion(white);
         glow = radial(128, 2.2f);
-        Texture atlas = new Texture(Gdx.files.internal("fonts/russo.png"), true);
-        atlas.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
-        font = new BitmapFont(Gdx.files.internal("fonts/russo.fnt"), new TextureRegion(atlas), false);
-        font.setOwnsTexture(true);
+        // Prefer the custom Russo atlas, but never crash if its files were not packaged.
+        if (Gdx.files.internal("fonts/russo.png").exists()
+                && Gdx.files.internal("fonts/russo.fnt").exists()) {
+            Texture atlas = new Texture(Gdx.files.internal("fonts/russo.png"), true);
+            atlas.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
+            font = new BitmapFont(Gdx.files.internal("fonts/russo.fnt"), new TextureRegion(atlas), false);
+            font.setOwnsTexture(true);
+            fontScaleBase = 34f;
+        } else {
+            font = new BitmapFont();
+            fontScaleBase = 10f;
+            Gdx.app.log("COSMIC MISFITS", "Russo font assets missing; using built-in fallback font.");
+        }
         font.setUseIntegerPositions(false);
         resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
     }
@@ -213,14 +223,14 @@ final class Ui implements Disposable {
     }
 
     float textWidth(String s, float size) {
-        font.getData().setScale(size / 34f * .66f);
+        font.getData().setScale(size / fontScaleBase * .66f);
         layout.setText(font, s);
         return layout.width;
     }
 
     /** Draws text vertically centred on y. size is roughly the capital height times 1.4. */
     void text(String s, float x, float y, float size, Color c, int align) {
-        font.getData().setScale(size / 34f * .66f);
+        font.getData().setScale(size / fontScaleBase * .66f);
         layout.setText(font, s);
         float tx = align == Align.center ? x - layout.width / 2 : align == Align.right ? x - layout.width : x;
         float ty = y + layout.height / 2;
