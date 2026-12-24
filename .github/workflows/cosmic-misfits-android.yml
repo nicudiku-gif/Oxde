@@ -39,7 +39,7 @@ jobs:
             cp "$ESS/$texture" "$DEST/essentials/"
           done
           cp "$SPACE/Characters/GLTF/Astronaut_BarbaraTheBee.gltf" "$DEST/space/Characters/GLTF/"
-          for model in Rock_Large_1 Rock_1 Rock_2 Building_L House_Single MetalSupport; do
+          for model in Rock_Large_1 Rock_1 Rock_2 Building_L House_Single House_Long GeodesicDome MetalSupport; do
             cp "$SPACE/Environment/GLTF/$model.gltf" "$DEST/space/Environment/GLTF/"
           done
           git -C "$ROOT" show HEAD:"Sci-Fi Essentials Kit[Standard]/License_Standard.txt" > "$DEST/licenses/Sci-Fi-Essentials-CC0.txt"
