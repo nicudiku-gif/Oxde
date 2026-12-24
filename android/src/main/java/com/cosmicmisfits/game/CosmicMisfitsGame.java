@@ -99,6 +99,8 @@ SceneAsset loadGltf(String path){SceneAsset asset=new GLTFLoader().load(Gdx.file
  }
  Scene addHubAsset(String path,float x,float y,float z,float scale,float rotation){SceneAsset asset=assetCache.get(path);if(asset==null){asset=loadGltf(path);assetCache.put(path,asset);}Scene scene=new Scene(asset.scene);scene.modelInstance.transform.setToTranslation(x,y,z).rotate(Vector3.Y,rotation).scale(scale,scale,scale);sceneManager.addScene(scene);hubScenes.add(scene);hubBaseTransforms.put(scene,new Matrix4(scene.modelInstance.transform));return scene;}
  void buildHubSceneAssets(){
+  long u=VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal;
+  Color amber=new Color(1f,.31f,.055f,1),cyan=new Color(.08f,.65f,.72f,1);
   for(int x=-14;x<=14;x+=4)for(int z=-12;z<=12;z+=4)addHubAsset("models/modular/Platform_Metal.gltf",x,-.27f,z,1f,0);
   addHubAsset("models/modular/Platform_DarkPlates.gltf",0,-.245f,12.1f,1.15f,0);
   addHubAsset("models/modular/Door_Frame_SquareTall.gltf",0,0,-13.8f,1.1f,0);
