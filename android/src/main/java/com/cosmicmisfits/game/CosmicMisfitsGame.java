@@ -410,6 +410,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     };
 
     private final float[] move = new float[2];
+    private static final float[] NO_MOVEMENT = {0f, 0f};
 
     /** Stick plus WASD/arrows, length-limited, then scaled by the sensitivity setting. */
     private float[] movement() {
@@ -542,7 +543,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         muzzle -= dt;
 
         if (state == State.HUB) {
-            float[] m = confirmAction == null ? movement() : new float[2];
+            float[] m = confirmAction == null ? movement() : NO_MOVEMENT;
             hub.move(dt, m[0], m[1]);
             setHubAnimation(Math.abs(m[0]) + Math.abs(m[1]) > .12f ? "Run" : "Idle");
         } else if (state == State.PLAY) {
