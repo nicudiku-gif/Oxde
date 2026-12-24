@@ -185,7 +185,9 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         menuScene.addScene(menuPlanet);
         hubPlanet = kit.scene("models/space/Environment/GLTF/Planet_6.gltf");
         Kit.place(hubPlanet, 9f, -13f, -33f, 0, 6f, 6f, 6f);
-        hub.manager.addScene(hubPlanet);
+        // The distant backdrop planet is static geometry, not an animated scene. Submit its model directly
+        // so SceneManager only updates the astronaut skeleton each frame.
+        hub.manager.getRenderableProviders().add(hubPlanet.modelInstance);
     }
 
     private void loadAudio() {
