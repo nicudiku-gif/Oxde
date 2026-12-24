@@ -17,6 +17,21 @@ public class SimCombatTest {
     }
 
     @Test
+    public void everyWeaponMagazineIsPositiveAndAtMostThirtyRounds() {
+        for (int capacity : Sim.MAGAZINE_SIZES) {
+            assertTrue(capacity > 0);
+            assertTrue(capacity <= 30);
+        }
+    }
+
+    @Test
+    public void deadTargetCannotBeFiredAt() {
+        target.hp = 0;
+        assertFalse(sim.tryFire(target, 0, 1, 0));
+        assertTrue(sim.shots.isEmpty());
+    }
+
+    @Test
     public void combatDoesNotFireWithoutAnExplicitTrigger() {
         sim.update(.5f, 0, 0);
         assertTrue(sim.shots.isEmpty());
