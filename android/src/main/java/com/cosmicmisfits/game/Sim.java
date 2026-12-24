@@ -2,6 +2,7 @@ package com.cosmicmisfits.game;
 
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Array;
+import java.util.Arrays;
 import java.util.Random;
 
 /**
@@ -16,6 +17,8 @@ final class Sim {
     static final float EXTRACTION_TIME = 180f;
     static final String[] WEAPON_NAMES = {"ASSAULT RIFLE", "SHOTGUN", "FLAMETHROWER", "LASER", "ROCKET LAUNCHER", "PLASMA CANNON"};
     static final float[] WEAPON_INTERVALS = {.23f, .55f, .12f, .62f, 1.05f, .42f};
+    static final int[] MAGAZINE_SIZES = {30, 8, 30, 12, 6, 10};
+    static final float RELOAD_SECONDS = 1f;
 
     static final class Mob {
         int type;
@@ -25,13 +28,23 @@ final class Sim {
     }
 
     static final class Shot {
-        float x, z, vx, vz, life, damage, splash;
+        float x, y, z, vx, vz, life, damage, splash;
         int type;
     }
 
     static final class Obstacle {
-        final float x, z, radius;
-        Obstacle(float x, float z, float radius) { this.x = x; this.z = z; this.radius = radius; }
+        final float x, z, radius, occlusionRadius, bottom, top;
+        Obstacle(float x, float z, float radius) {
+            this(x, z, radius, radius, 0f, 4f);
+        }
+        Obstacle(float x, float z, float radius, float occlusionRadius, float bottom, float top) {
+            this.x = x;
+            this.z = z;
+            this.radius = radius;
+            this.occlusionRadius = occlusionRadius;
+            this.bottom = bottom;
+            this.top = top;
+        }
     }
 
     static final class Pickup {
@@ -44,6 +57,7 @@ final class Sim {
         void spawned(Mob mob);
         void removed(Mob mob);
         void fired(int weapon);
+        default void muzzle(int weapon, float x, float y, float z) {}
         void struck(Mob mob, float damage, int weapon);
         void exploded(float x, float z, float radius);
         void killed(Mob mob);
@@ -59,6 +73,8 @@ final class Sim {
     final Array<Pickup> pickups = new Array<>();
     private final Array<Mob> freeMobs = new Array<>();
     private final Array<Shot> freeShots = new Array<>();
+    final int[] ammo = new int[MAGAZINE_SIZES.length];
+    final float[] reloadRemaining = new float[MAGAZINE_SIZES.length];
     private final Random rng;
     private final Events events;
 
@@ -95,16 +111,18 @@ final class Sim {
         for (Mob mob : mobs) {
             events.removed(mob);
             mob.view = null;
-            freeMobs.add(mob);
+            if (freeMobs.size < 64) freeMobs.add(mob);
         }
         mobs.clear();
-        freeShots.addAll(shots);
+        for (Shot shot : shots) if (freeShots.size < 256) freeShots.add(shot);
         shots.clear();
         for (Pickup pickup : pickups) pickup.taken = false;
         x = z = START;
         faceYaw = 180f;
         hp = 100; xp = 0; elapsed = 0; spawn = 0; fire = 0; level = 1; kills = 0; resources = 0; wave = 1;
         damageMultiplier = 1f; fireInterval = .23f; weapon = weaponType;
+        for (int i = 0; i < MAGAZINE_SIZES.length; i++) ammo[i] = MAGAZINE_SIZES[i];
+        Arrays.fill(reloadRemaining, 0);
         bossSpawnedThisWave = extractionSpawned = extractionDefeated = levelUpPending = moving = false;
     }
 
@@ -138,6 +156,53 @@ final class Sim {
         if (!blocked(x, nz, .55f)) z = nz;
     }
 
+    boolean lineBlocked(float fromX, float fromZ, float toX, float toZ) {
+        float dx = delta(fromX, toX), dz = delta(fromZ, toZ);
+        float length2 = dx * dx + dz * dz;
+        for (Obstacle o : obstacles) {
+            if (o.radius <= 0) continue;
+            float ox = delta(fromX, o.x), oz = delta(fromZ, o.z);
+            float t = length2 == 0 ? 0 : MathUtils.clamp((ox * dx + oz * dz) / length2, 0, 1);
+            float ex = ox - dx * t, ez = oz - dz * t;
+            if (ex * ex + ez * ez < o.radius * o.radius) return true;
+        }
+        return false;
+    }
+
+    /** 3D aim ray against conservative bounds derived from each solid model's glTF bounds. */
+    boolean lineBlocked3d(float fromX, float fromY, float fromZ, float toX, float toY, float toZ) {
+        float dx = delta(fromX, toX), dz = delta(fromZ, toZ);
+        float dy = toY - fromY;
+        float length2 = dx * dx + dz * dz;
+        for (Obstacle o : obstacles) {
+            if (o.occlusionRadius <= 0) continue;
+            float minT = 0, maxT = 1;
+            if (Math.abs(dy) < 1e-6f) {
+                if (fromY < o.bottom || fromY > o.top) continue;
+            } else {
+                float bottomT = (o.bottom - fromY) / dy;
+                float topT = (o.top - fromY) / dy;
+                minT = Math.max(0, Math.min(bottomT, topT));
+                maxT = Math.min(1, Math.max(bottomT, topT));
+                if (minT > maxT) continue;
+            }
+            float ox = delta(fromX, o.x), oz = delta(fromZ, o.z);
+            float t = length2 == 0 ? minT : MathUtils.clamp((ox * dx + oz * dz) / length2, minT, maxT);
+            float ex = ox - dx * t, ez = oz - dz * t;
+            if (ex * ex + ez * ez < o.occlusionRadius * o.occlusionRadius) return true;
+        }
+        return false;
+    }
+
+    private boolean insideObstacle(float px, float pz) {
+        for (Obstacle o : obstacles) {
+            if (o.radius <= 0) continue;
+            float dx = delta(px, o.x), dz = delta(pz, o.z);
+            if (dx * dx + dz * dz < o.radius * o.radius) return true;
+        }
+        return false;
+    }
+
     Mob addMob(int type, float px, float pz, float health, float speed, boolean boss, float scale) {
         Mob mob = freeMobs.size > 0 ? freeMobs.pop() : new Mob();
         mob.type = type;
@@ -145,10 +210,10 @@ final class Sim {
         mob.z = wrap(pz);
         mob.hp = mob.maxHp = health;
         mob.speed = speed;
+        mob.boss = boss;
         mob.scale = scale;
         mob.yaw = 0;
         mob.flash = 0;
-        mob.boss = boss;
         mob.phaseTwo = false;
         mob.extraction = false;
         mob.view = null;
@@ -189,14 +254,17 @@ final class Sim {
     /** @param moveX,moveZ stick direction already scaled by sensitivity */
     void update(float dt, float moveX, float moveZ) {
         elapsed += dt;
-        fire -= dt;
+        fire = Math.max(0, fire - dt);
+        for (int i = 0; i < reloadRemaining.length; i++) {
+            if (reloadRemaining[i] <= 0) continue;
+            reloadRemaining[i] = Math.max(0, reloadRemaining[i] - dt);
+            if (reloadRemaining[i] == 0) ammo[i] = MAGAZINE_SIZES[i];
+        }
         moving = Math.abs(moveX) + Math.abs(moveZ) > .12f;
         movePlayer(moveX * 7f, moveZ * 7f, dt);
         if (moving) faceYaw = MathUtils.atan2(moveX, moveZ) * MathUtils.radiansToDegrees;
         spawnWaves(dt);
 
-        Mob target = null;
-        float best = Float.MAX_VALUE;
         for (Mob m : mobs) {
             m.flash = Math.max(0, m.flash - dt);
             if (m.boss && !m.phaseTwo && m.hp < (m.scale > 2f ? 70f : 32.5f)) {
@@ -207,10 +275,6 @@ final class Sim {
                 events.message("BOSS PHASE II — ENRAGED");
             }
             float dx = delta(m.x, x), dz = delta(m.z, z), len = (float) Math.sqrt(dx * dx + dz * dz);
-            if (len < best) {
-                best = len;
-                target = m;
-            }
             float safe = Math.max(1f, len);
             m.x = wrap(m.x + dx / safe * m.speed * dt);
             m.z = wrap(m.z + dz / safe * m.speed * dt);
@@ -220,7 +284,6 @@ final class Sim {
                 events.playerHurt();
             }
         }
-        if (fire <= 0 && target != null) fireWeapon(target);
         updateShots(dt);
         collect();
 
@@ -232,23 +295,43 @@ final class Sim {
         if (hp < 0) hp = 0;
     }
 
-    private void fireWeapon(Mob target) {
-        events.fired(weapon);
-        fire = Math.max(.07f, WEAPON_INTERVALS[weapon] * (fireInterval / .23f));
-        faceYaw = MathUtils.atan2(delta(x, target.x), delta(z, target.z)) * MathUtils.radiansToDegrees;
-        if (weapon == 1) for (int i = -2; i <= 2; i++) addShot(target, i * 9f, 13f, .58f, 1.15f);
-        else if (weapon == 2) for (int i = -1; i <= 1; i++) addShot(target, i * 13f, 8f, .72f, .62f);
-        else if (weapon == 3) addShot(target, 0, 38f, 3.2f, 1.1f);
-        else if (weapon == 4) addShot(target, 0, 8.5f, 6.5f, 2.2f);
-        else if (weapon == 5) addShot(target, 0, 12.5f, 4.2f, 1.5f);
-        else addShot(target, 0, 17f, 1.25f, 2f);
+    void aimToward(Mob target, float dt) {
+        if (target == null || !mobs.contains(target, true)) return;
+        float desired = MathUtils.atan2(delta(x, target.x), delta(z, target.z)) * MathUtils.radiansToDegrees;
+        faceYaw = MathUtils.lerpAngleDeg(faceYaw, desired, MathUtils.clamp(dt * 9f, 0, 1));
     }
 
-    private void addShot(Mob target, float spread, float speed, float damage, float life) {
+    boolean reloading(int weaponType) { return reloadRemaining[weaponType] > 0; }
+
+    boolean tryFire(Mob target, float muzzleOffsetX, float muzzleY, float muzzleOffsetZ) {
+        if (target == null || target.hp <= 0 || !mobs.contains(target, true) || fire > 0) return false;
+        if (reloadRemaining[weapon] > 0) return false;
+        if (ammo[weapon] <= 0) {
+            reloadRemaining[weapon] = RELOAD_SECONDS;
+            return false;
+        }
+
+        float muzzleX = wrap(x + muzzleOffsetX), muzzleZ = wrap(z + muzzleOffsetZ);
+        events.fired(weapon);
+        fire = Math.max(.07f, WEAPON_INTERVALS[weapon] * (fireInterval / .23f));
+        events.muzzle(weapon, muzzleX, muzzleY, muzzleZ);
+        if (weapon == 1) for (int i = -2; i <= 2; i++) addShot(target, muzzleX, muzzleY, muzzleZ, i * 9f, 13f, .58f, 1.15f);
+        else if (weapon == 2) for (int i = -1; i <= 1; i++) addShot(target, muzzleX, muzzleY, muzzleZ, i * 13f, 8f, .72f, .62f);
+        else if (weapon == 3) addShot(target, muzzleX, muzzleY, muzzleZ, 0, 38f, 3.2f, 1.1f);
+        else if (weapon == 4) addShot(target, muzzleX, muzzleY, muzzleZ, 0, 8.5f, 6.5f, 2.2f);
+        else if (weapon == 5) addShot(target, muzzleX, muzzleY, muzzleZ, 0, 12.5f, 4.2f, 1.5f);
+        else addShot(target, muzzleX, muzzleY, muzzleZ, 0, 17f, 1.25f, 2f);
+        ammo[weapon]--;
+        if (ammo[weapon] == 0) reloadRemaining[weapon] = RELOAD_SECONDS;
+        return true;
+    }
+
+    private void addShot(Mob target, float muzzleX, float muzzleY, float muzzleZ, float spread, float speed, float damage, float life) {
         Shot shot = freeShots.size > 0 ? freeShots.pop() : new Shot();
-        shot.x = x;
-        shot.z = z;
-        float angle = MathUtils.atan2(delta(z, target.z), delta(x, target.x)) + spread * MathUtils.degreesToRadians;
+        shot.x = muzzleX;
+        shot.y = muzzleY;
+        shot.z = muzzleZ;
+        float angle = MathUtils.atan2(delta(muzzleZ, target.z), delta(muzzleX, target.x)) + spread * MathUtils.degreesToRadians;
         shot.vx = MathUtils.cos(angle) * speed;
         shot.vz = MathUtils.sin(angle) * speed;
         shot.damage = damage * damageMultiplier;
@@ -268,6 +351,10 @@ final class Sim {
             for (int step = 0; step < steps && !hit; step++) {
                 s.x = wrap(s.x + s.vx * dt / steps);
                 s.z = wrap(s.z + s.vz * dt / steps);
+                if (insideObstacle(s.x, s.z)) {
+                    hit = true;
+                    break;
+                }
                 for (int j = mobs.size - 1; j >= 0; j--) {
                     Mob m = mobs.get(j);
                     if (distance(s.x, s.z, m.x, m.z) >= (m.boss ? 1.8f : .85f)) continue;
@@ -285,7 +372,7 @@ final class Sim {
             }
             if (hit || s.life <= 0) {
                 shots.removeIndex(i);
-                freeShots.add(s);
+                if (freeShots.size < 256) freeShots.add(s);
             }
         }
     }
@@ -302,7 +389,7 @@ final class Sim {
         events.killed(mob);
         events.removed(mob);
         mob.view = null;
-        freeMobs.add(mob);
+        if (freeMobs.size < 64) freeMobs.add(mob);
     }
 
     private void collect() {
