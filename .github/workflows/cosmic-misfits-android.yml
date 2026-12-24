@@ -2,7 +2,7 @@ name: Build COSMIC MISFITS Android APK
 
 on:
   push:
-    branches: [main, cosmic-misfits-development, cosmic-misfits-hub-polish, cosmic-misfits-ui-stage, cosmic-misfits-gameplay-stage, cosmic-misfits-static-hub-lighting]
+    branches: [main, cosmic-misfits-development, cosmic-misfits-hub-polish, cosmic-misfits-ui-stage, cosmic-misfits-gameplay-stage, cosmic-misfits-static-hub-lighting, cosmic-misfits-ship-deck]
   workflow_dispatch:
 
 permissions:
@@ -82,6 +82,10 @@ jobs:
           du -sh "$DEST"
           for model in Tree_1 Tree_2 Tree_3 Bamboo Bamboo_Mid Bush Crystal_Big Crystal_Small DeadTree_1 Mushroom Rock1 Rock2 Grass_Big Block_Ice Block_Snow Block_Coal Block_Crystal Block_Stone Block_Metal Block_Dirt; do test -s "$DEST/cubeworld/$model.gltf"; done
           find "$DEST" -name '*.gltf' | wc -l
+          mkdir -p "$DEST/ship"
+          curl --retry 3 --retry-delay 2 -fL "https://cdn.3dassets.dev/assets/12599/v1/model.glb" -o "$DEST/ship/forward-deck.glb"
+          printf "Forward deck walk-through — Spaceship Interior Deck Kit — CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/\nSource: https://3dassets.dev/assets/spaceship-deck-kit-spaceship-deck-kit-deck-scene-0ea59b80\n" > "$DEST/licenses/Spaceship-Interior-Deck-Kit-CC0.txt"
+          test "$(head -c 4 "$DEST/ship/forward-deck.glb")" = "glTF"
       - name: Fetch CC0 sci-fi music and sound effects
         run: |
           mkdir -p android/src/main/assets/audio/kenney android/src/main/assets/audio/o-moba
