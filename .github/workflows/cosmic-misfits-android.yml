@@ -2,7 +2,7 @@ name: Build COSMIC MISFITS Android APK
 
 on:
   push:
-    branches: [main, cosmic-misfits-development, cosmic-misfits-hub-polish, cosmic-misfits-ui-stage, cosmic-misfits-gameplay-stage, cosmic-misfits-static-hub-lighting, cosmic-misfits-ship-deck]
+    branches: [main, cosmic-misfits-development, cosmic-misfits-hub-polish, cosmic-misfits-ui-stage, cosmic-misfits-gameplay-stage, cosmic-misfits-static-hub-lighting, cosmic-misfits-ship-deck, cosmic-misfits-ship-lighting]
   workflow_dispatch:
 
 permissions:
@@ -84,6 +84,79 @@ jobs:
           find "$DEST" -name '*.gltf' | wc -l
           mkdir -p "$DEST/ship"
           curl --retry 3 --retry-delay 2 -fL "https://cdn.3dassets.dev/assets/12599/v1/model.glb" -o "$DEST/ship/forward-deck.glb"
+          python3 - "$DEST/ship/forward-deck.glb" <<'PY'
+          import json, struct, sys
+          path = sys.argv[1]
+          raw = open(path, "rb").read()
+          magic, version, total = struct.unpack_from("<III", raw, 0)
+          if magic != 0x46546C67 or version != 2:
+              raise SystemExit("Expected a glTF 2.0 binary file")
+          offset = 12
+          doc = None
+          binary = b""
+          while offset < len(raw):
+              size, kind = struct.unpack_from("<II", raw, offset)
+              chunk = raw[offset + 8:offset + 8 + size]
+              if kind == 0x4E4F534A:
+                  doc = json.loads(chunk.decode("utf-8"))
+              elif kind == 0x004E4942:
+                  binary = chunk
+              offset += 8 + size
+          if doc is None or not doc.get("buffers"):
+              raise SystemExit("GLB is missing its JSON document or buffer")
+          source = binary[:doc["buffers"][0]["byteLength"]]
+          out = bytearray(source)
+          converted = 0
+          component_counts = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+          for accessor in doc.get("accessors", []):
+              if accessor.get("componentType") != 5122 or not accessor.get("normalized"):
+                  continue
+              if "sparse" in accessor:
+                  raise SystemExit("Sparse quantized accessor needs a dedicated conversion")
+              count = accessor["count"]
+              components = component_counts[accessor["type"]]
+              view = doc["bufferViews"][accessor["bufferView"]]
+              start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+              stride = view.get("byteStride", components * 2)
+              values = bytearray()
+              for index in range(count):
+                  values16 = struct.unpack_from("<" + "h" * components, source, start + index * stride)
+                  floats = [max(-1.0, value / 32767.0) for value in values16]
+                  values.extend(struct.pack("<" + "f" * components, *floats))
+              while len(out) % 4:
+                  out.append(0)
+              view_index = len(doc["bufferViews"])
+              new_view = {"buffer": 0, "byteOffset": len(out), "byteLength": len(values)}
+              if "target" in view:
+                  new_view["target"] = view["target"]
+              doc["bufferViews"].append(new_view)
+              accessor["bufferView"] = view_index
+              accessor["byteOffset"] = 0
+              accessor["componentType"] = 5126
+              accessor.pop("normalized", None)
+              for bound in ("min", "max"):
+                  if bound in accessor:
+                      accessor[bound] = [max(-1.0, value / 32767.0) for value in accessor[bound]]
+              out.extend(values)
+              converted += 1
+          if converted == 0:
+              raise SystemExit("No normalized SHORT accessors found; expected quantized ship geometry")
+          for key in ("extensionsUsed", "extensionsRequired"):
+              if key in doc:
+                  doc[key] = [ext for ext in doc[key] if ext != "KHR_mesh_quantization"]
+                  if not doc[key]:
+                      del doc[key]
+          doc["buffers"][0]["byteLength"] = len(out)
+          json_chunk = json.dumps(doc, separators=(",", ":")).encode("utf-8")
+          json_chunk += b" " * ((4 - len(json_chunk) % 4) % 4)
+          bin_chunk = bytes(out) + b"\x00" * ((4 - len(out) % 4) % 4)
+          total = 12 + 8 + len(json_chunk) + 8 + len(bin_chunk)
+          result = struct.pack("<III", 0x46546C67, 2, total)
+          result += struct.pack("<II", len(json_chunk), 0x4E4F534A) + json_chunk
+          result += struct.pack("<II", len(bin_chunk), 0x004E4942) + bin_chunk
+          open(path, "wb").write(result)
+          print("Converted", converted, "quantized SHORT accessors to standard float accessors")
+          PY
           printf "Forward deck walk-through — Spaceship Interior Deck Kit — CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/\nSource: https://3dassets.dev/assets/spaceship-deck-kit-spaceship-deck-kit-deck-scene-0ea59b80\n" > "$DEST/licenses/Spaceship-Interior-Deck-Kit-CC0.txt"
           test "$(head -c 4 "$DEST/ship/forward-deck.glb")" = "glTF"
       - name: Fetch CC0 sci-fi music and sound effects
@@ -177,17 +250,24 @@ jobs:
           if-no-files-found: error
       - name: Smoke test on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
-        timeout-minutes: 12
+        timeout-minutes: 15
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-boot-timeout: 360
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -wipe-data
           disable-animations: true
           script: |
-            adb install -r android/build/outputs/apk/debug/android-debug.apk
+            adb wait-for-device
+            BOOTED=0
+            for attempt in $(seq 1 60); do
+              if [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" = "1" ]; then BOOTED=1; break; fi
+              sleep 5
+            done
+            if [ "$BOOTED" != "1" ]; then adb devices -l; exit 1; fi
+            timeout 120 adb install -r android/build/outputs/apk/debug/android-debug.apk
             adb logcat -c
             adb shell monkey -p com.cosmicmisfits.game 1
             sleep 15
