@@ -169,8 +169,7 @@ final class ShipHub implements Disposable {
 
     private Scene put(String name, float px, float pz, float yawDeg, float scale) {
         Scene s = Kit.place(kit.ship(name), px, 0, pz, yawDeg, scale, scale, scale);
-        // Static ship fittings are submitted as renderables directly. Only the moving crew actor
-        // is registered as a Scene, so SceneManager does not tick dozens of static glTF scenes.
+        // Static ship fittings bypass SceneManager animation updates; frustum culling submits only visible pieces.
         add(s.modelInstance);
         return s;
     }
@@ -178,7 +177,7 @@ final class ShipHub implements Disposable {
     /** A wall module; height squashes camera-side and interior walls so the floor stays visible. */
     private Scene wall(String name, float px, float pz, float yawDeg, float height) {
         Scene s = Kit.place(kit.ship(name), px, 0, pz, yawDeg, K, K * height, K);
-        manager.getRenderableProviders().add(s.modelInstance);
+        add(s.modelInstance);
         return s;
     }
 
