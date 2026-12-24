@@ -145,7 +145,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     }
 
     private void buildMenuScene() {
-        menuScene = new SceneManager(24);
+        menuScene = Kit.mobileSceneManager(24, 1, 0);
         menuCamera = new PerspectiveCamera(40, 16, 9);
         menuCamera.near = 1;
         menuCamera.far = 200;
@@ -160,11 +160,6 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         sun.baseColor.set(1f, .82f, .70f, 1);
         sun.intensity = 3f;
         menuScene.environment.add(sun);
-        DirectionalLightEx rim = new DirectionalLightEx();
-        rim.direction.set(.9f, .1f, .3f).nor();
-        rim.baseColor.set(.3f, .55f, 1f, 1);
-        rim.intensity = 2f;
-        menuScene.environment.add(rim);
         menuShip = kit.ship("low-poly-spaceship");
         menuScene.addScene(menuShip);
         menuPlanet = kit.scene("models/space/Environment/GLTF/Planet_6.gltf");
@@ -643,7 +638,6 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         else planet.light(1, Color.BLACK, 0, -40, 0, 0, 1);
         if (boss != null) planet.light(2, Ui.RED, Sim.delta(px, boss.x), 4f, Sim.delta(pz, boss.z), 18f, 14f);
         else planet.light(2, Color.BLACK, 0, -40, 0, 0, 1);
-        planet.light(3, Ui.CYAN, -9f, 4f, -9f, quality == 0 ? 0 : 22f, 18f);
 
         Gdx.gl.glClearColor(.085f, .035f, .13f, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
