@@ -12,6 +12,7 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.PerspectiveCamera;
 import com.badlogic.gdx.graphics.g3d.RenderableProvider;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
@@ -34,6 +35,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
 
     static final float DEPLOY_TIME = 2.6f, RETURN_TIME = 1.6f;
     private static final float JOY_RADIUS = 80f;
+    private static final float[] NO_MOVEMENT = {0f, 0f};
     private static final Color WARM = new Color(1f, .68f, .42f, 1);
     private static final Color[] WEAPON_COLORS = {
             new Color(.35f, .95f, 1f, 1), new Color(1f, .82f, .35f, 1), new Color(1f, .42f, .08f, 1),
@@ -48,6 +50,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     Planet planet;
     Sim sim;
     final Fx fx = new Fx();
+    private final RuntimeProfiler runtimeProfiler = new RuntimeProfiler();
     private Screens screens;
     private Preferences prefs;
 
@@ -71,14 +74,20 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     private Scene menuShip, menuPlanet, hubPlanet, hubHero, hero;
     private String heroAnimation = "", hubAnimation = "";
     private SceneAsset[] enemyAssets;
-    private com.badlogic.gdx.graphics.g3d.Model mobShadowModel;
-    private com.badlogic.gdx.graphics.g3d.ModelInstance hubShadow, heroShadow, heroRing;
     private float heroYaw = 180, hubYaw = 180;
     private float hitSoundCooldown, hurtCooldown, deathSoundCooldown, trailTimer, muzzle;
+    private Node muzzleNode;
+    private final Vector3 muzzleLocal = new Vector3();
+    private float muzzleLightX, muzzleLightY, muzzleLightZ;
+    private Sim.Mob fireTarget;
+    private boolean fireHeld, fireTapPending, fireActive;
 
     int joyPointer = -1;
+    int firePointer = -1;
     float joyStartX, joyStartY, joyX, joyY;
     private final Vector3 projected = new Vector3();
+    private long profileActorUpdateNs, profileManagerUpdateNs, profileManagerRenderNs;
+    private int profileRenderables, profileAnimated, profileShadowDecals, profileLights;
 
     public CosmicMisfitsGame() { this(null); }
 
@@ -91,7 +100,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
             kit = new Kit();
             prefs = Gdx.app.getPreferences("cosmic-misfits-save");
             lifetimeMinerals = prefs.getInteger("totalResources", 0);
-            quality = MathUtils.clamp(prefs.getInteger("graphics", 1), 0, 2);
+            quality = MathUtils.clamp(prefs.getInteger("graphics", 2), 0, 2);
             weapon = MathUtils.clamp(prefs.getInteger("weapon", 0), 0, 5);
             vibration = prefs.getBoolean("vibration", true);
             musicVol = prefs.getFloat("music", .7f);
@@ -108,6 +117,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
             Gdx.input.setCatchKey(Input.Keys.BACK, true);
             Gdx.input.setInputProcessor(input);
             resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+            runtimeProfiler.start();
             initialized = true;
         } catch (RuntimeException | LinkageError error) {
             failed = true;
@@ -122,7 +132,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
 
     private static final String ASTRONAUT_MODEL = "models/space/Characters/GLTF/Astronaut_BarbaraTheBee.gltf";
 
-    /** Ship-only actor setup. Mission terrain and combat assets are deferred until deployment. */
+    /** Ship-only actor setup. Mission assets are loaded when deployment starts. */
     private void buildActors() {
         hubHero = kit.scene(ASTRONAUT_MODEL);
         hub.manager.addScene(hubHero);
@@ -138,6 +148,8 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         if (planet == null) planet = new Planet(kit, sim.obstacles, sim.pickups, quality);
         if (hero == null) {
             hero = kit.scene(ASTRONAUT_MODEL);
+            muzzleNode = hero.modelInstance.getNode("Pistol", true);
+            if (muzzleNode == null) throw new IllegalStateException("Astronaut pistol node is missing.");
             enemyAssets = new SceneAsset[]{
                     kit.asset("models/essentials/Enemy_QuadShell.gltf"),
                     kit.asset("models/essentials/Enemy_EyeDrone.gltf"),
@@ -145,6 +157,9 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
             setHeroAnimation("Idle_Gun");
         }
     }
+
+    private com.badlogic.gdx.graphics.g3d.ModelInstance hubShadow, heroShadow, heroRing;
+    private com.badlogic.gdx.graphics.g3d.Model mobShadowModel;
 
     private void buildMenuScene() {
         menuScene = Kit.mobileSceneManager(24, 1, 0);
@@ -203,7 +218,26 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         stateTime = 0;
         confirmAction = null;
         releaseStick();
+        releaseFire();
         ui.releaseAll();
+    }
+
+    float fireButtonX() { return ui.right() - 92f; }
+    float fireButtonY() { return ui.bottom() + 142f; }
+    boolean firePressed() { return fireHeld || Gdx.input.isKeyPressed(Input.Keys.SPACE); }
+
+    private boolean fireButtonContains(int sx, int sy) {
+        float x = sx / ui.scale, y = Ui.HEIGHT - sy / ui.scale;
+        float dx = x - fireButtonX(), dy = y - fireButtonY();
+        return dx * dx + dy * dy <= 66f * 66f;
+    }
+
+    private void releaseFire() {
+        firePointer = -1;
+        fireHeld = false;
+        fireTapPending = false;
+        fireTarget = null;
+        fireActive = false;
     }
 
     void toast(String text) {
@@ -313,7 +347,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
 
     void setQuality(int q) {
         quality = q;
-        if (planet != null) planet.setQuality(q);
+        planet.setQuality(q);
         fx.density = densityFor(q);
         savePreferences();
         click();
@@ -363,6 +397,12 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         @Override
         public boolean touchDown(int x, int y, int pointer, int button) {
             if (ui.touchDown(x, y, pointer)) return true;
+            if (state == State.PLAY && firePointer < 0 && fireButtonContains(x, y)) {
+                firePointer = pointer;
+                fireHeld = true;
+                fireTapPending = true;
+                return true;
+            }
             if ((state == State.PLAY || state == State.HUB) && confirmAction == null && joyPointer < 0
                     && x < Gdx.graphics.getWidth() * .5f) {
                 joyPointer = pointer;
@@ -375,6 +415,11 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
 
         @Override
         public boolean touchDragged(int x, int y, int pointer) {
+            if (pointer == firePointer) {
+                fireHeld = fireButtonContains(x, y);
+                if (!fireHeld) fireTapPending = false;
+                return true;
+            }
             if (pointer != joyPointer) return true;
             float dx = (x / ui.scale - joyStartX) / JOY_RADIUS, dy = (Ui.HEIGHT - y / ui.scale - joyStartY) / JOY_RADIUS;
             float len = (float) Math.sqrt(dx * dx + dy * dy);
@@ -389,13 +434,17 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
 
         @Override
         public boolean touchUp(int x, int y, int pointer, int button) {
-            if (pointer == joyPointer) releaseStick();
+            if (pointer == firePointer) {
+                firePointer = -1;
+                fireHeld = false;
+            } else if (pointer == joyPointer) releaseStick();
             else if (ui.touchUp(x, y, pointer)) click();
             return true;
         }
 
         @Override
         public boolean touchCancelled(int x, int y, int pointer, int button) {
+            if (pointer == firePointer) releaseFire();
             if (pointer == joyPointer) releaseStick();
             ui.releaseAll();
             return true;
@@ -410,7 +459,6 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     };
 
     private final float[] move = new float[2];
-    private static final float[] NO_MOVEMENT = {0f, 0f};
 
     /** Stick plus WASD/arrows, length-limited, then scaled by the sensitivity setting. */
     private float[] movement() {
@@ -460,6 +508,14 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     }
 
     @Override
+    public void muzzle(int type, float x, float y, float z) {
+        muzzleLightX = Sim.delta(sim.x, x);
+        muzzleLightY = y;
+        muzzleLightZ = Sim.delta(sim.z, z);
+        fx.burst(x, y, z, WEAPON_COLORS[type], 7, 1.6f, .14f, .1f);
+    }
+
+    @Override
     public void struck(Sim.Mob mob, float damage, int type) {
         fx.burst(mob.x, 1.1f * mob.scale, mob.z, WEAPON_COLORS[type], 6, 5f, .22f, .3f);
         fx.number(mob.x, mob.z, String.valueOf(Math.max(1, Math.round(damage * 10))), mob.boss ? Ui.AMBER : Ui.TEXT);
@@ -478,8 +534,8 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
             deathSoundCooldown = .12f;
         }
         lifetimeMinerals += mob.boss ? 20 : 1;
-        fx.burst(mob.x, 1f, mob.z, mob.boss ? Ui.AMBER : Ui.CYAN, mob.boss ? 36 : 10, mob.boss ? 9f : 5f, mob.boss ? .5f : .3f, .55f);
-        if (!mob.boss) fx.burst(mob.x, .8f, mob.z, Ui.VIOLET, 5, 4f, .22f, .32f);
+        fx.burst(mob.x, 1f, mob.z, mob.boss ? Ui.AMBER : Ui.CYAN, mob.boss ? 90 : 24, mob.boss ? 11f : 6f, mob.boss ? .6f : .35f, .7f);
+        if (!mob.boss) fx.burst(mob.x, .8f, mob.z, Ui.VIOLET, 10, 4f, .25f, .38f);
         fx.ring(mob.x, mob.z, mob.boss ? Ui.AMBER : Ui.VIOLET, mob.boss ? 7f : 1.8f, .45f);
         saveProgress();
     }
@@ -549,7 +605,24 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         } else if (state == State.PLAY) {
             float[] m = movement();
             sim.update(dt, m[0], m[1]);
-            setHeroAnimation(sim.moving ? "Run_Gun" : "Idle_Gun");
+            boolean requested = fireHeld || Gdx.input.isKeyPressed(Input.Keys.SPACE);
+            fireActive = false;
+            if (sim.hp > 0 && (requested || fireTapPending)) {
+                fireTarget = findFireTarget();
+                if (fireTarget != null) {
+                    sim.aimToward(fireTarget, dt);
+                    if (requested || fireTapPending) {
+                        boolean shot = sim.tryFire(fireTarget, muzzleLocal.x, muzzleLocal.y, muzzleLocal.z);
+                        fireActive = shot || requested && sim.ammo[sim.weapon] > 0 && !sim.reloading(sim.weapon);
+                    }
+                } else {
+                    fireTarget = null;
+                }
+            } else {
+                fireTarget = null;
+            }
+            fireTapPending = false;
+            setHeroAnimation(fireActive ? "Run_Gun_Shoot" : sim.moving ? "Run_Gun" : "Idle_Gun");
             emitTrails(dt);
             fx.update(dt);
             if (sim.defeated()) {
@@ -563,21 +636,48 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
                 play(levelUpSfx, 1);
                 levelFlash = 1.2f;
                 fx.ring(sim.x, sim.z, Ui.CYAN, 9f, .8f);
-        fx.burst(sim.x, 1f, sim.z, Ui.CYAN, 40, 8f, .35f, .7f);
+        fx.burst(sim.x, 1f, sim.z, Ui.CYAN, 110, 10f, .4f, .9f);
                 go(State.LEVELUP);
             }
-        } else if (state == State.DEPLOY) {
-            if (stateTime >= .15f && planet == null) ensureMissionWorld();
-            if (stateTime >= DEPLOY_TIME && planet != null) startRun();
+        } else if (state == State.DEPLOY && stateTime >= DEPLOY_TIME) {
+            startRun();
         } else if (state == State.RETURN && stateTime >= RETURN_TIME) {
             enterShip();
         }
     }
 
+    private Sim.Mob findFireTarget() {
+        if (fireTargetVisible(fireTarget)) return fireTarget;
+        fireTarget = null;
+        Sim.Mob nearest = null;
+        float best = Float.MAX_VALUE;
+        for (Sim.Mob mob : sim.mobs) {
+            if (!fireTargetVisible(mob)) continue;
+            float distance = Sim.distance(sim.x, sim.z, mob.x, mob.z);
+            if (distance < best) {
+                best = distance;
+                nearest = mob;
+            }
+        }
+        return nearest;
+    }
+
+    private boolean fireTargetVisible(Sim.Mob mob) {
+        if (mob == null || mob.hp <= 0 || !sim.mobs.contains(mob, true)) return false;
+        float rx = Sim.delta(sim.x, mob.x), rz = Sim.delta(sim.z, mob.z);
+        float aimY = Math.max(.55f, mob.scale * .75f);
+        projected.set(rx, aimY, rz);
+        if (!planet.camera.frustum.pointInFrustum(projected)) return false;
+        if (!project(planet.camera, rx, aimY, rz, projected)
+                || projected.x < 0 || projected.x > ui.width || projected.y < 0 || projected.y > Ui.HEIGHT) return false;
+        float muzzleX = Sim.wrap(sim.x + muzzleLocal.x), muzzleZ = Sim.wrap(sim.z + muzzleLocal.z);
+        return !sim.lineBlocked(muzzleX, muzzleZ, mob.x, mob.z);
+    }
+
     private void emitTrails(float dt) {
         trailTimer -= dt;
         if (trailTimer > 0) return;
-        trailTimer = .055f;
+        trailTimer = .025f;
         for (Sim.Shot s : sim.shots) {
             float size = s.type == 4 ? .55f : s.type == 2 ? .7f : s.type == 5 ? .6f : .32f;
             fx.trail(s.x, 1.1f, s.z, WEAPON_COLORS[s.type], size, s.type == 3 ? .1f : .14f);
@@ -592,7 +692,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
             case GAMEOVER:
             case VICTORY: return true;
             case SETTINGS: return settingsReturn == State.PAUSE;
-            case DEPLOY: return stateTime > DEPLOY_TIME * .55f;
+            case DEPLOY: return planet != null && stateTime > DEPLOY_TIME * .55f;
             case RETURN: return stateTime < RETURN_TIME * .5f;
             default: return false;
         }
@@ -603,6 +703,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     }
 
     private void renderPlanet(float dt) {
+        profileActorUpdateNs = profileManagerUpdateNs = profileManagerRenderNs = 0;
         float px = sim.x, pz = sim.z, step = state == State.PLAY ? dt : 0;
         Array<RenderableProvider> list = planet.gather(px, pz, time);
         for (Sim.Pickup p : sim.pickups) {
@@ -614,6 +715,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         heroRing.transform.setToTranslation(0, .07f, 0).scale(1.7f, 1, 1.7f);
         list.add(heroShadow);
         list.add(heroRing);
+        long actorStart = System.nanoTime();
         heroYaw = turn(heroYaw, sim.faceYaw, dt);
         Kit.place(hero, 0, .05f, 0, heroYaw, 1, 1, 1);
         hero.update(planet.camera, state == State.GAMEOVER ? 0 : state == State.VICTORY || state == State.RETURN ? dt : step);
@@ -634,41 +736,71 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
             shadow.transform.setToTranslation(rx, .05f, rz).scale(grow * 1.1f, 1, grow * 1.1f);
             list.add(shadow);
         }
+        muzzleLocal.set(0, 0, .34f).mul(muzzleNode.globalTransform).mul(hero.modelInstance.transform);
+        profileActorUpdateNs = System.nanoTime() - actorStart;
+        profileAnimated = used + 1;
+        profileRenderables = list.size;
+        profileShadowDecals = planet.visibleShadowDecals + used + 1;
+        profileLights = 6;
 
         Sim.Mob boss = sim.activeBoss();
         planet.light(0, WARM, 0, 5f, 0, 30f, 12f);
-        if (muzzle > 0) planet.light(1, WEAPON_COLORS[sim.weapon], 0, 2f, 0, 30f, 10f);
+        if (muzzle > 0) planet.light(1, WEAPON_COLORS[sim.weapon], muzzleLightX, muzzleLightY, muzzleLightZ, 30f, 10f);
         else planet.light(1, Color.BLACK, 0, -40, 0, 0, 1);
         if (boss != null) planet.light(2, Ui.RED, Sim.delta(px, boss.x), 4f, Sim.delta(pz, boss.z), 18f, 14f);
         else planet.light(2, Color.BLACK, 0, -40, 0, 0, 1);
+        planet.light(3, Ui.CYAN, -9f, 4f, -9f, quality == 0 ? 0 : 22f, 18f);
 
         Gdx.gl.glClearColor(.085f, .035f, .13f, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
+        long managerStart = System.nanoTime();
         planet.manager.update(0);
+        profileManagerUpdateNs = System.nanoTime() - managerStart;
+        managerStart = System.nanoTime();
         planet.manager.render();
+        profileManagerRenderNs = System.nanoTime() - managerStart;
     }
 
     private final Array<com.badlogic.gdx.graphics.g3d.ModelInstance> mobShadows = new Array<>();
 
     private void renderHub(float dt) {
+        profileActorUpdateNs = profileManagerUpdateNs = profileManagerRenderNs = 0;
         Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
+        long actorStart = System.nanoTime();
         hub.update(dt);
         hubYaw = turn(hubYaw, hub.yaw, dt);
         Kit.place(hubHero, hub.x, .02f, hub.z, hubYaw, .95f, .95f, .95f);
         hubShadow.transform.setToTranslation(hub.x, .08f, hub.z).scale(1.1f, 1, 1.1f);
         hubPlanet.modelInstance.transform.setToTranslation(9f, -13f, -33f).rotate(Vector3.Y, time * 1.5f).scale(6, 6, 6);
+        profileActorUpdateNs = System.nanoTime() - actorStart;
+        profileAnimated = 3;
+        profileRenderables = hub.manager.getRenderableProviders().size;
+        profileShadowDecals = 1;
+        profileLights = 6;
+        long managerStart = System.nanoTime();
         hub.manager.update(dt);
+        profileManagerUpdateNs = System.nanoTime() - managerStart;
+        managerStart = System.nanoTime();
         hub.manager.render();
+        profileManagerRenderNs = System.nanoTime() - managerStart;
     }
 
     private void renderMenu(float dt) {
+        profileActorUpdateNs = profileManagerUpdateNs = profileManagerRenderNs = 0;
         Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
         float halfWidth = menuCamera.viewportWidth / menuCamera.viewportHeight * 8.7f;
         Kit.place(menuShip, halfWidth * .42f, .4f + MathUtils.sin(time * .7f) * .35f, 2f, 205 + MathUtils.sin(time * .25f) * 10, .72f, .72f, .72f);
         menuShip.modelInstance.transform.rotate(Vector3.X, 9).rotate(Vector3.Z, MathUtils.sin(time * .5f) * 4);
         menuPlanet.modelInstance.transform.setToTranslation(halfWidth * 1.05f, -8f, -22f).rotate(Vector3.Y, time * 2).scale(5.4f, 5.4f, 5.4f);
+        long managerStart = System.nanoTime();
         menuScene.update(dt);
+        profileManagerUpdateNs = System.nanoTime() - managerStart;
+        managerStart = System.nanoTime();
         menuScene.render();
+        profileManagerRenderNs = System.nanoTime() - managerStart;
+        profileRenderables = menuScene.getRenderableProviders().size;
+        profileAnimated = 2;
+        profileLights = 2;
     }
 
     /** Projects a render-space point to UI units; returns false when behind the camera. */
@@ -682,8 +814,11 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     @Override
     public void render() {
         if (failed) return;
+        long frameStart = System.nanoTime();
         float dt = Math.min(Gdx.graphics.getDeltaTime(), .04f);
+        long updateStart = System.nanoTime();
         update(dt);
+        long updateTime = System.nanoTime() - updateStart;
 
         Gdx.gl.glViewport(0, 0, Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
         Gdx.gl.glClearColor(.016f, .020f, .050f, 1);
@@ -708,6 +843,9 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
             readySent = true;
             if (initializationListener != null) Gdx.app.postRunnable(initializationListener::onReady);
         }
+        runtimeProfiler.frame(state, System.nanoTime() - frameStart, updateTime,
+                profileActorUpdateNs, profileManagerUpdateNs, profileManagerRenderNs,
+                profileRenderables, profileAnimated, profileShadowDecals, profileLights);
     }
 
     static Color weaponColor(int type) { return WEAPON_COLORS[type]; }
@@ -726,6 +864,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     @Override
     public void pause() {
         if (failed || !initialized) return;
+        releaseFire();
         releaseStick();
         ui.releaseAll();
         if (state == State.PLAY) go(State.PAUSE);
