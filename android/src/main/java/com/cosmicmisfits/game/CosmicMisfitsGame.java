@@ -98,7 +98,6 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
 
             sim = new Sim(this, 7);
             hub = new ShipHub(kit);
-            planet = new Planet(kit, sim.obstacles, sim.pickups, quality);
             buildActors();
             buildMenuScene();
             loadAudio();
@@ -119,26 +118,31 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         return quality == 0 ? .4f : quality == 1 ? .7f : 1f;
     }
 
+    private static final String ASTRONAUT_MODEL = "models/space/Characters/GLTF/Astronaut_BarbaraTheBee.gltf";
+
+    /** Ship-only actor setup. Mission terrain and combat assets are deferred until deployment. */
     private void buildActors() {
-        String astronaut = "models/space/Characters/GLTF/Astronaut_BarbaraTheBee.gltf";
-        hero = kit.scene(astronaut);
-        hubHero = kit.scene(astronaut);
-        enemyAssets = new SceneAsset[]{
-                kit.asset("models/essentials/Enemy_QuadShell.gltf"),
-                kit.asset("models/essentials/Enemy_EyeDrone.gltf"),
-                kit.asset("models/essentials/Enemy_Trilobite.gltf")};
+        hubHero = kit.scene(ASTRONAUT_MODEL);
         hub.manager.addScene(hubHero);
         hub.manager.getRenderableProviders().add(Kit.instance(kit.decal(new Color(0, 0, 0, .5f), false), 0, .05f, 0, 1.1f, 1.1f));
         hubShadow = (com.badlogic.gdx.graphics.g3d.ModelInstance) hub.manager.getRenderableProviders().peek();
         heroShadow = new com.badlogic.gdx.graphics.g3d.ModelInstance(kit.decal(new Color(0, 0, 0, .55f), false));
         mobShadowModel = kit.decal(new Color(0, 0, 0, .5f), false);
         heroRing = new com.badlogic.gdx.graphics.g3d.ModelInstance(kit.decal(new Color(.12f, .65f, .9f, .6f), true));
-        setHeroAnimation("Idle_Gun");
         setHubAnimation("Idle");
     }
 
-    private com.badlogic.gdx.graphics.g3d.ModelInstance hubShadow, heroShadow, heroRing;
-    private com.badlogic.gdx.graphics.g3d.Model mobShadowModel;
+    private void ensureMissionWorld() {
+        if (planet == null) planet = new Planet(kit, sim.obstacles, sim.pickups, quality);
+        if (hero == null) {
+            hero = kit.scene(ASTRONAUT_MODEL);
+            enemyAssets = new SceneAsset[]{
+                    kit.asset("models/essentials/Enemy_QuadShell.gltf"),
+                    kit.asset("models/essentials/Enemy_EyeDrone.gltf"),
+                    kit.asset("models/essentials/Enemy_Trilobite.gltf")};
+            setHeroAnimation("Idle_Gun");
+        }
+    }
 
     private void buildMenuScene() {
         menuScene = new SceneManager(24);
@@ -246,6 +250,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     }
 
     void startRun() {
+        ensureMissionWorld();
         sim.reset(weapon);
         fx.clear();
         heroYaw = 180;
@@ -311,7 +316,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
 
     void setQuality(int q) {
         quality = q;
-        planet.setQuality(q);
+        if (planet != null) planet.setQuality(q);
         fx.density = densityFor(q);
         savePreferences();
         click();
@@ -563,8 +568,9 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         fx.burst(sim.x, 1f, sim.z, Ui.CYAN, 40, 8f, .35f, .7f);
                 go(State.LEVELUP);
             }
-        } else if (state == State.DEPLOY && stateTime >= DEPLOY_TIME) {
-            startRun();
+        } else if (state == State.DEPLOY) {
+            if (stateTime >= .15f && planet == null) ensureMissionWorld();
+            if (stateTime >= DEPLOY_TIME && planet != null) startRun();
         } else if (state == State.RETURN && stateTime >= RETURN_TIME) {
             enterShip();
         }
@@ -714,7 +720,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         if (failed || ui == null || width <= 0 || height <= 0) return;
         ui.resize(width, height);
         hub.resize(width, height);
-        planet.resize(width, height);
+        if (planet != null) planet.resize(width, height);
         menuCamera.viewportWidth = width;
         menuCamera.viewportHeight = height;
         menuCamera.update();
