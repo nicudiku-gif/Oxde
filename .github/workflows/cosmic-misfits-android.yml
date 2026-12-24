@@ -2,7 +2,7 @@ name: Build COSMIC MISFITS Android APK
 
 on:
   push:
-    branches: [main, cosmic-misfits-development, cosmic-misfits-hub-polish, cosmic-misfits-ui-stage, cosmic-misfits-gameplay-stage, cosmic-misfits-static-hub-lighting, cosmic-misfits-ship-deck]
+    branches: [main, cosmic-misfits-development, cosmic-misfits-hub-polish, cosmic-misfits-ui-stage, cosmic-misfits-gameplay-stage, cosmic-misfits-static-hub-lighting, cosmic-misfits-ship-deck, cosmic-misfits-ship-lighting]
   workflow_dispatch:
 
 permissions:
