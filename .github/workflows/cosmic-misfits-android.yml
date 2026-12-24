@@ -68,27 +68,41 @@ jobs:
           fetch_grab3d spaceship-bridge-console spaceship-bridge-console-light.glb
           fetch_grab3d spaceship-viewport-window-large spaceship-viewport-window-large.glb
           fetch_grab3d spaceship-airlock-door spaceship-airlock-door.glb
+          # Every ship module referenced by ShipHub.java must be staged, not just a sample set.
+          fetch_grab3d spaceship-control-panel-wall spaceship-control-panel-wall.glb
+          fetch_grab3d spaceship-wall-window spaceship-wall-window.glb
+          fetch_grab3d spaceship-wall-panel spaceship-wall-panel.glb
+          fetch_grab3d spaceship-door-sliding spaceship-door-sliding.glb
+          fetch_grab3d spaceship-pipe-wall spaceship-pipe-wall.glb
+          fetch_grab3d spaceship-storage-lockers spaceship-storage-lockers.glb
+          fetch_grab3d spaceship-crew-bunk spaceship-crew-bunk.glb
+          fetch_grab3d spaceship-cargo-crate spaceship-cargo-crate.glb
+          fetch_grab3d spaceship-engine-core spaceship-engine-core.glb
+          fetch_grab3d spaceship-bridge-console-light spaceship-bridge-console-light.glb
+          fetch_grab3d spaceship-captain-chair spaceship-captain-chair.glb
+          fetch_grab3d spaceship-pilot-seat spaceship-pilot-seat.glb
+          fetch_grab3d spaceship-holo-star-map spaceship-holo-star-map.glb
+          fetch_grab3d spaceship-plant-pod spaceship-plant-pod.glb
+          fetch_grab3d spaceship-escape-pod spaceship-escape-pod.glb
+          fetch_grab3d spaceship-maintenance-drone spaceship-maintenance-drone.glb
           python3 - <<'PY'
+          import re
           from pathlib import Path
           root = Path("android/src/main/assets/models/ship")
+          source = Path("android/src/main/java/com/cosmicmisfits/game/ShipHub.java").read_text()
+          referenced = set(re.findall(r'"(spaceship-[a-z0-9-]+)"', source))
+          referenced.add("low-poly-spaceship")
+          missing = sorted(name for name in referenced if not (root / f"{name}.glb").is_file())
+          if missing:
+              raise SystemExit("Ship models referenced by game code but absent from APK assets: " + ", ".join(missing))
           models = sorted(root.glob("*.glb"))
-          expected = {
-              "low-poly-spaceship.glb",
-              "spaceship-corridor-straight.glb",
-              "spaceship-bridge-console-light.glb",
-              "spaceship-viewport-window-large.glb",
-              "spaceship-airlock-door.glb",
-          }
-          actual = {p.name for p in models}
-          if actual != expected:
-              raise SystemExit(f"Unexpected ship model set: {sorted(actual)}")
           for path in models:
               data = path.read_bytes()
               if len(data) < 20 or data[:4] != b"glTF":
                   raise SystemExit(f"Invalid GLB header: {path}")
               if int.from_bytes(data[4:8], "little") != 2 or int.from_bytes(data[8:12], "little") != len(data):
                   raise SystemExit(f"Invalid GLB v2 length/version: {path}")
-          print(f"Validated {len(models)} exact Grab3D ship GLBs and their CC0 provenance files.")
+          print(f"Validated all {len(referenced)} referenced ship models and their GLB headers.")
           PY
       - name: Fetch CC0 sci-fi music and sound effects
         run: |
