@@ -80,7 +80,9 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
     private final Vector3 muzzleLocal = new Vector3();
     private float muzzleLightX, muzzleLightY, muzzleLightZ;
     private Sim.Mob fireTarget;
-    private boolean fireHeld, fireTapPending, fireActive;
+    private boolean fireHeld, fireTapPending, fireActive, fireHoldTriggered;
+    private float fireHoldTime;
+    private static final float FIRE_HOLD_THRESHOLD = .16f;
 
     int joyPointer = -1;
     int firePointer = -1;
@@ -236,6 +238,8 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         firePointer = -1;
         fireHeld = false;
         fireTapPending = false;
+        fireHoldTriggered = false;
+        fireHoldTime = 0;
         fireTarget = null;
         fireActive = false;
     }
@@ -401,6 +405,8 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
                 firePointer = pointer;
                 fireHeld = true;
                 fireTapPending = true;
+                fireHoldTime = 0;
+                fireHoldTriggered = false;
                 return true;
             }
             if ((state == State.PLAY || state == State.HUB) && confirmAction == null && joyPointer < 0
@@ -416,8 +422,18 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         @Override
         public boolean touchDragged(int x, int y, int pointer) {
             if (pointer == firePointer) {
-                fireHeld = fireButtonContains(x, y);
-                if (!fireHeld) fireTapPending = false;
+                boolean inside = fireButtonContains(x, y);
+                if (!inside) {
+                    fireHeld = false;
+                    fireTapPending = false;
+                    fireHoldTime = 0;
+                    fireHoldTriggered = false;
+                } else if (!fireHeld) {
+                    fireHeld = true;
+                    fireTapPending = true;
+                    fireHoldTime = 0;
+                    fireHoldTriggered = false;
+                }
                 return true;
             }
             if (pointer != joyPointer) return true;
@@ -437,6 +453,8 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
             if (pointer == firePointer) {
                 firePointer = -1;
                 fireHeld = false;
+                fireHoldTime = 0;
+                fireHoldTriggered = false;
             } else if (pointer == joyPointer) releaseStick();
             else if (ui.touchUp(x, y, pointer)) click();
             return true;
@@ -605,16 +623,22 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         } else if (state == State.PLAY) {
             float[] m = movement();
             sim.update(dt, m[0], m[1]);
-            boolean requested = fireHeld || Gdx.input.isKeyPressed(Input.Keys.SPACE);
+            if (fireHeld) {
+                fireHoldTime += dt;
+                if (fireHoldTime >= FIRE_HOLD_THRESHOLD) fireHoldTriggered = true;
+            }
+            boolean tapRequested = fireTapPending;
+            boolean continuous = fireHoldTriggered || Gdx.input.isKeyPressed(Input.Keys.SPACE);
             fireActive = false;
-            if (sim.hp > 0 && (requested || fireTapPending)) {
+            if (sim.hp > 0 && (tapRequested || continuous)) {
+                if (tapRequested) fireTarget = null;
                 fireTarget = findFireTarget();
                 if (fireTarget != null) {
                     sim.aimToward(fireTarget, dt);
-                    if (requested || fireTapPending) {
-                        boolean shot = sim.tryFire(fireTarget, muzzleLocal.x, muzzleLocal.y, muzzleLocal.z);
-                        fireActive = shot || requested && sim.ammo[sim.weapon] > 0 && !sim.reloading(sim.weapon);
-                    }
+                    boolean shot = tapRequested
+                            ? sim.tryFire(fireTarget, muzzleLocal.x, muzzleLocal.y, muzzleLocal.z)
+                            : continuous && sim.tryFire(fireTarget, muzzleLocal.x, muzzleLocal.y, muzzleLocal.z);
+                    fireActive = shot || continuous && sim.ammo[sim.weapon] > 0 && !sim.reloading(sim.weapon);
                 } else {
                     fireTarget = null;
                 }
@@ -741,7 +765,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         profileAnimated = used + 1;
         profileRenderables = list.size;
         profileShadowDecals = planet.visibleShadowDecals + used + 1;
-        profileLights = 6;
+        profileLights = 3;
 
         Sim.Mob boss = sim.activeBoss();
         planet.light(0, WARM, 0, 5f, 0, 30f, 12f);
@@ -776,7 +800,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         profileAnimated = 3;
         profileRenderables = hub.manager.getRenderableProviders().size;
         profileShadowDecals = 1;
-        profileLights = 6;
+        profileLights = 4;
         long managerStart = System.nanoTime();
         hub.manager.update(dt);
         profileManagerUpdateNs = System.nanoTime() - managerStart;
@@ -800,7 +824,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         profileManagerRenderNs = System.nanoTime() - managerStart;
         profileRenderables = menuScene.getRenderableProviders().size;
         profileAnimated = 2;
-        profileLights = 2;
+        profileLights = 1;
     }
 
     /** Projects a render-space point to UI units; returns false when behind the camera. */
