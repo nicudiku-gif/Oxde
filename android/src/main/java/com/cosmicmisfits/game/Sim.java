@@ -12,7 +12,7 @@ final class Sim {
     static final float SIZE = 180f;
     static final float START = 90f;
     static final float SPAWN_DISTANCE = 17f;
-    static final int MOB_CAP = 70;
+    static final int MOB_CAP = 28;
     static final float EXTRACTION_TIME = 180f;
     static final String[] WEAPON_NAMES = {"ASSAULT RIFLE", "SHOTGUN", "FLAMETHROWER", "LASER", "ROCKET LAUNCHER", "PLASMA CANNON"};
     static final float[] WEAPON_INTERVALS = {.23f, .55f, .12f, .62f, 1.05f, .42f};
@@ -158,16 +158,16 @@ final class Sim {
             extractionSpawned = true;
             events.message("EXTRACTION GUARDIAN DEPLOYED");
         }
-        if (spawn <= Math.max(.22f, 1.15f - wave * .06f)) return;
+        if (spawn <= Math.max(.48f, 1.65f - wave * .045f)) return;
         spawn = 0;
-        int count = 1 + wave / 3;
+        int count = 1 + Math.min(1, wave / 5);
         for (int i = 0; i < count && mobs.size < MOB_CAP; i++) {
             float angle = rng.nextFloat() * MathUtils.PI2;
             int type = wave > 3 && rng.nextFloat() < .22f ? 2 : rng.nextInt(2);
             addMob(type, x + MathUtils.cos(angle) * SPAWN_DISTANCE, z + MathUtils.sin(angle) * SPAWN_DISTANCE,
                     type == 2 ? 8 : 3, type == 1 ? 1.6f : 2.0f, false, type == 2 ? 1.15f : 1f);
         }
-        if (elapsed > 75 && wave >= 5 && wave % 5 == 0 && !bossSpawnedThisWave && !extractionSpawned && mobs.size < 30) {
+        if (elapsed > 75 && wave >= 5 && wave % 5 == 0 && !bossSpawnedThisWave && !extractionSpawned && mobs.size < 18) {
             addMob(2, x + 10, z + 1, 65, .8f, true, 2.05f);
             bossSpawnedThisWave = true;
             events.message("ELITE BOSS INCOMING");
