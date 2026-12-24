@@ -363,7 +363,7 @@ final class ShipHub implements Disposable {
         airlock.modelInstance.calculateTransforms();
         Kit.place(drone, 5.2f + MathUtils.sin(time * .5f) * 1.6f, 1.6f + MathUtils.sin(time * 2.2f) * .15f,
                 4f + MathUtils.cos(time * .35f) * 1.4f, -30 + MathUtils.sin(time * .5f) * 40, K, K, K);
-        lamps.get(2).intensity = 14f + MathUtils.sin(time * 4f) * 6f;
+        lamps.get(1).intensity = 14f + MathUtils.sin(time * 4f) * 6f;
         lamps.get(0).intensity = 20f + MathUtils.sin(time * 1.7f) * 4f;
     }
 
