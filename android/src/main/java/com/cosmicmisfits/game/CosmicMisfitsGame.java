@@ -802,7 +802,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         profileAnimated = 2;
         profileRenderables = hub.manager.getRenderableProviders().size;
         profileShadowDecals = 1;
-        profileLights = 4;
+        profileLights = 3;
         long managerStart = System.nanoTime();
         hub.manager.update(dt);
         profileManagerUpdateNs = System.nanoTime() - managerStart;
