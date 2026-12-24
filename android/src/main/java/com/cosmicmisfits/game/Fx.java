@@ -23,6 +23,7 @@ final class Fx {
     final Array<Particle> particles = new Array<>();
     final Array<Number> numbers = new Array<>();
     private final Array<Particle> free = new Array<>();
+    private final Array<Number> freeNumbers = new Array<>();
     float density = 1f;
 
     private Particle obtain() {
@@ -77,8 +78,8 @@ final class Fx {
     }
 
     void number(float x, float z, String text, Color color) {
-        if (numbers.size >= 40) numbers.removeIndex(0);
-        Number n = new Number();
+        Number n = numbers.size >= 40 ? numbers.removeIndex(0)
+                : freeNumbers.size > 0 ? freeNumbers.pop() : new Number();
         n.x = x;
         n.y = 2.2f;
         n.z = z;
@@ -106,13 +107,17 @@ final class Fx {
             Number n = numbers.get(i);
             n.life -= dt;
             n.y += dt * 1.6f;
-            if (n.life <= 0) numbers.removeIndex(i);
+            if (n.life <= 0) {
+                numbers.removeIndex(i);
+                freeNumbers.add(n);
+            }
         }
     }
 
     void clear() {
         free.addAll(particles);
         particles.clear();
+        freeNumbers.addAll(numbers);
         numbers.clear();
     }
 }
