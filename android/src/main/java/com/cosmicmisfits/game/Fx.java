@@ -6,7 +6,7 @@ import com.badlogic.gdx.utils.Array;
 
 /** Pooled particles, rings and floating numbers, stored in torus coordinates. */
 final class Fx {
-    static final int LIMIT = 420;
+    static final int LIMIT = 180;
 
     static final class Particle {
         float x, y, z, vx, vy, vz, size, life, max;
