@@ -177,7 +177,7 @@ final class Planet implements Disposable {
 
     /** Seamless cracked-rock texture built from a wrapped Voronoi pattern. */
     private Texture rockTexture() {
-        final int size = 512, sites = 9;
+        final int size = 256, sites = 9;
         final float cell = size / (float) sites;
         return kit.texture(size, (px, py) -> {
             float warpX = px + MathUtils.sin(py * MathUtils.PI2 * 3 / size) * 7;
@@ -318,14 +318,14 @@ final class Planet implements Disposable {
                 }
             }
         }
-        for (int i = 0; i < 900; i++) {
+        for (int i = 0; i < 160; i++) {
             float x = rng.nextFloat() * Sim.SIZE, z = rng.nextFloat() * Sim.SIZE;
             Prop p = prop(ENV + (rng.nextBoolean() ? "Rock_1" : "Rock_2") + ".gltf", x, z, -.05f, rng.nextFloat() * 360, .1f + rng.nextFloat() * .14f, 0);
             p.shadow.transform.setToScaling(0, 0, 0);
         }
         for (Prop p : props) if (p.radius > 0) obstacles.add(new Sim.Obstacle(p.x, p.z, p.radius));
         // Crystal clusters: dense in the crystal fields, sparse elsewhere.
-        for (int i = 0; i < 850; i++) {
+        for (int i = 0; i < 300; i++) {
             float x = rng.nextFloat() * Sim.SIZE, z = rng.nextFloat() * Sim.SIZE;
             int zone = zoneAt(x, z);
             if (zone != 1 && rng.nextFloat() > .45f) continue;
@@ -378,7 +378,7 @@ final class Planet implements Disposable {
 
     private void scatterPickups(Array<Sim.Pickup> pickups, int quality) {
         Random rng = new Random(73);
-        int count = quality == 0 ? 120 : quality == 1 ? 170 : 220;
+        int count = quality == 0 ? 45 : quality == 1 ? 70 : 100;
         pickups.clear();
         while (pickups.size < count) {
             float x = rng.nextFloat() * Sim.SIZE, z = rng.nextFloat() * Sim.SIZE;
@@ -389,7 +389,7 @@ final class Planet implements Disposable {
     }
 
     void setQuality(int quality) {
-        viewRadius = quality == 0 ? 27 : quality == 1 ? 31 : 36;
+        viewRadius = quality == 0 ? 20 : quality == 1 ? 25 : 29;
     }
 
     void resize(int w, int h) {
