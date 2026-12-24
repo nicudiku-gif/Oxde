@@ -2,7 +2,7 @@ name: Build COSMIC MISFITS Android APK
 
 on:
   push:
-    branches: [main, replit-full-overhaul, fix/ship-assets-and-validation, perf/mobile-render-pass]
+    branches: [main, replit-full-overhaul, fix/ship-assets-and-validation, perf/mobile-render-pass, phase-3-1-reviewed]
   workflow_dispatch:
 
 permissions:
@@ -191,20 +191,27 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Run JVM unit tests
+        run: gradle --no-daemon :android:testDebugUnitTest
       - name: Build native Android APK
         run: gradle --no-daemon :android:assembleDebug
-      - name: Verify APK package
+      - name: Verify APK package and prepare artifact
         run: |
+          set -euo pipefail
           APK=android/build/outputs/apk/debug/android-debug.apk
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           unzip -t "$APK"
-      - name: Upload APK
+          mkdir -p build-artifact
+          cp "$APK" build-artifact/cosmic-misfits-phase-3-1-debug.apk
+          (cd build-artifact && sha256sum cosmic-misfits-phase-3-1-debug.apk > SHA256SUMS)
+          test -s build-artifact/SHA256SUMS
+      - name: Upload verified APK and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: COSMIC-MISFITS-debug-APK
-          path: android/build/outputs/apk/debug/*.apk
+          name: COSMIC-MISFITS-phase-3-1-verified-APK
+          path: build-artifact/*
           if-no-files-found: error
       - name: Smoke test on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
