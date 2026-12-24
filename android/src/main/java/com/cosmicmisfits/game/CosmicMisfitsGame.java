@@ -92,11 +92,11 @@ SceneAsset loadGltf(String path){SceneAsset asset=new GLTFLoader().load(Gdx.file
   };
   buildZone(0);
   buildHubSceneAssets();
-  addHubLight(new Color(1f,.48f,.22f,1),-11f,5.2f,-6.2f,12f);
-  addHubLight(new Color(.18f,.72f,1f,1),-3.7f,5.2f,-6.2f,12f);
-  addHubLight(new Color(1f,.48f,.22f,1),3.6f,5.2f,-6.2f,12f);
-  addHubLight(new Color(.18f,.72f,1f,1),11f,5.2f,-6.2f,12f);
-  addHubLight(new Color(.22f,.58f,1f,1),0f,8f,5.2f,16f);
+  addHubLight(new Color(1f,.48f,.22f,1),-6f,4.2f,-11f,12f);
+  addHubLight(new Color(.18f,.72f,1f,1),6f,4.2f,-11f,12f);
+  addHubLight(new Color(1f,.48f,.22f,1),-6f,4.2f,2f,12f);
+  addHubLight(new Color(.18f,.72f,1f,1),6f,4.2f,2f,12f);
+  addHubLight(new Color(.22f,.58f,1f,1),0f,4.2f,12f,16f);
  }
  Scene addHubAsset(String path,float x,float y,float z,float scale,float rotation){SceneAsset asset=assetCache.get(path);if(asset==null){asset=loadGltf(path);assetCache.put(path,asset);}Scene scene=new Scene(asset.scene);scene.modelInstance.transform.setToTranslation(x,y,z).rotate(Vector3.Y,rotation).scale(scale,scale,scale);sceneManager.addScene(scene);hubScenes.add(scene);hubBaseTransforms.put(scene,new Matrix4(scene.modelInstance.transform));return scene;}
  void buildHubSceneAssets(){
