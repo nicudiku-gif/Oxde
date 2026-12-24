@@ -799,7 +799,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter implements Sim.Events 
         hubShadow.transform.setToTranslation(hub.x, .08f, hub.z).scale(1.1f, 1, 1.1f);
         hubPlanet.modelInstance.transform.setToTranslation(9f, -13f, -33f).rotate(Vector3.Y, time * 1.5f).scale(6, 6, 6);
         profileActorUpdateNs = System.nanoTime() - actorStart;
-        profileAnimated = 3;
+        profileAnimated = 2;
         profileRenderables = hub.manager.getRenderableProviders().size;
         profileShadowDecals = 1;
         profileLights = 4;
