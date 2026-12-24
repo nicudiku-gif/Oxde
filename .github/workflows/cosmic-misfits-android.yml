@@ -149,7 +149,7 @@ jobs:
           doc["buffers"][0]["byteLength"] = len(out)
           json_chunk = json.dumps(doc, separators=(",", ":")).encode("utf-8")
           json_chunk += b" " * ((4 - len(json_chunk) % 4) % 4)
-          bin_chunk = bytes(out) + b"\\0" * ((4 - len(out) % 4) % 4)
+          bin_chunk = bytes(out) + b"\x00" * ((4 - len(out) % 4) % 4)
           total = 12 + 8 + len(json_chunk) + 8 + len(bin_chunk)
           result = struct.pack("<III", 0x46546C67, 2, total)
           result += struct.pack("<II", len(json_chunk), 0x4E4F534A) + json_chunk
