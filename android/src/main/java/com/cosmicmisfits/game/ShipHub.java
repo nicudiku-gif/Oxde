@@ -85,7 +85,7 @@ final class ShipHub implements Disposable {
 
     ShipHub(Kit kit) {
         this.kit = kit;
-        manager = new SceneManager(48);
+        manager = Kit.mobileSceneManager(48, 1, 2);
         camera.near = 1f;
         camera.far = 90f;
         manager.setCamera(camera);
@@ -96,15 +96,8 @@ final class ShipHub implements Disposable {
         key.baseColor.set(.82f, .88f, 1f, 1);
         key.intensity = 1.7f;
         manager.environment.add(key);
-        DirectionalLightEx fill = new DirectionalLightEx();
-        fill.direction.set(.8f, -.6f, .3f).nor();
-        fill.baseColor.set(.35f, .45f, .8f, 1);
-        fill.intensity = .8f;
-        manager.environment.add(fill);
         light(new Color(.2f, .8f, 1f, 1), 0, 3.2f, -9.4f, 22f);
-        light(new Color(1f, .6f, .25f, 1), -8, 3.5f, 3f, 18f);
         light(new Color(.6f, .35f, 1f, 1), 7.5f, 3.2f, 5f, 18f);
-        light(new Color(.25f, .6f, 1f, 1), 0, 4f, 15f, 24f);
 
         rooms.add(new Rectangle(-11f, -14f, 22f, 9.6f));    // bridge
         rooms.add(new Rectangle(-2.4f, -5f, 4.8f, 13.4f));  // corridor
