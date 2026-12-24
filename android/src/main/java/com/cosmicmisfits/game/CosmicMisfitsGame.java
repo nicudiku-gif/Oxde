@@ -157,6 +157,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
   }else{
    Mob activeBoss=null;for(Mob m:mobs)if(m.extractionBoss){activeBoss=m;break;}else if(m.boss&&activeBoss==null)activeBoss=m;
    ui.flush();ui.end();
+   float mapSize=92f,mapX=w-mapSize-18f,mapY=h-mapSize-156f;
    shapes.begin(ShapeRenderer.ShapeType.Filled);
    shapes.setColor(.012f,.025f,.05f,.88f);shapes.rect(14,h-112,350,96);
    shapes.setColor(.10f,.16f,.22f,1f);shapes.rect(26,h-48,220,12);
@@ -166,9 +167,12 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
    shapes.setColor(.025f,.07f,.11f,.78f);shapes.circle(w*.16f,h*.25f,52f*controlScale);
    shapes.setColor(.10f,.42f,.58f,.95f);shapes.circle(w*.16f+joyX*27f*controlScale,h*.25f+joyY*27f*controlScale,22f*controlScale);shapes.setColor(attackHeld?.12f:.08f,attackHeld?.88f:.72f,attackHeld?.62f:.92f,.9f);shapes.circle(w*.84f,h*.25f,43f*controlScale);shapes.setColor(.12f,.35f,.82f,.9f);shapes.circle(w*.84f,h*.45f,34f*controlScale);
    if(activeBoss!=null){shapes.setColor(.12f,.14f,.18f,1f);shapes.rect(w*.43f,h-138,w*.26f,10);shapes.setColor(.92f,.18f,.22f,1f);float maxBossHp=activeBoss.extractionBoss?140f:65f;shapes.rect(w*.43f,h-138,w*.26f*MathUtils.clamp(activeBoss.hp/maxBossHp,0,1),10);}
+   shapes.setColor(.012f,.025f,.05f,.9f);shapes.rect(mapX,mapY,mapSize,mapSize);
+   for(Mob m:mobs){float px=mapX+MathUtils.clamp((m.p.x+16.2f)/32.4f,0,1)*mapSize;float pz=mapY+MathUtils.clamp((m.p.z+16.2f)/32.4f,0,1)*mapSize;shapes.setColor(m.boss?1f:.92f,m.boss?.18f:.32f,m.boss?.18f:.42f,1f);shapes.circle(px,pz,m.boss?3.6f:2.1f);}
+   shapes.setColor(.18f,1f,.72f,1f);shapes.circle(mapX+MathUtils.clamp((playerPos.x+16.2f)/32.4f,0,1)*mapSize,mapY+MathUtils.clamp((playerPos.z+16.2f)/32.4f,0,1)*mapSize,3.6f);
    shapes.end();
    shapes.begin(ShapeRenderer.ShapeType.Line);
-   shapes.setColor(.08f,.62f,.82f,.9f);shapes.rect(14,h-112,350,96);
+   shapes.setColor(.08f,.62f,.82f,.9f);shapes.rect(14,h-112,350,96);shapes.rect(mapX,mapY,mapSize,mapSize);
    shapes.setColor(.08f,.62f,.82f,.85f);shapes.circle(w*.16f,h*.25f,52f);shapes.setColor(.08f,.85f,.7f,.95f);shapes.circle(w*.84f,h*.25f,43f);shapes.setColor(.25f,.55f,1f,.95f);shapes.circle(w*.84f,h*.45f,34f);
    if(activeBoss!=null){shapes.setColor(.85f,.2f,.25f,1f);shapes.rect(w*.43f,h-138,w*.26f,10);}
    shapes.end();
@@ -177,7 +181,7 @@ public class CosmicMisfitsGame extends ApplicationAdapter {
    font.draw(ui,"VITALS",26,h-27);
    font.draw(ui,"HP  "+(int)hp+" / 100",26,h-62);
    font.draw(ui,"LVL "+level+"   XP "+(int)xp+" / "+(level*7),26,h-88);
-   font.draw(ui,zoneName,w*.43f,h-28);font.draw(ui,"ELIMINATED  "+kills,w*.43f,h-46);
+   font.draw(ui,zoneName,w*.43f,h-28);font.draw(ui,"OBJECTIVE  "+(activeBoss!=null?"DEFEAT GUARDIAN":"SURVIVE / COLLECT MINERALS"),w*.43f,h-46);font.draw(ui,"ELIMINATED  "+kills,w*.43f,h-64);
    font.draw(ui,"MINERALS  "+resources,w*.43f,h-54);font.draw(ui,"WEAPON  "+new String[]{"ASSAULT RIFLE","SHOTGUN","FLAMETHROWER","LASER","ROCKET LAUNCHER","PLASMA CANNON"}[weaponType],w*.65f,h-54);font.draw(ui,notice,w*.43f,h-80);if(activeBoss!=null)font.draw(ui,activeBoss.extractionBoss?"EXTRACTION GUARDIAN":"ELITE BOSS",w*.43f,h-118);
    font.draw(ui,String.format("%02d:%02d",(int)elapsed/60,(int)elapsed%60),w*.83f,h-28);for(DamageText t:damageTexts){t.screen.set(t.p);cam.project(t.screen);font.getData().setScale(t.critical?1.25f:1f);font.setColor(t.critical?1f:.35f,t.critical?.55f:.9f,t.critical?.16f:1f,MathUtils.clamp(t.life/.22f,0,1));font.draw(ui,"-"+t.amount,t.screen.x,t.screen.y);}font.setColor(Color.WHITE);font.getData().setScale(1f);font.draw(ui,"FIRE",w*.84f-17f,h*.25f+5f);font.draw(ui,"DASH",w*.84f-18f,h*.45f+5f);
    button("Ⅱ",w-52,h-45);
