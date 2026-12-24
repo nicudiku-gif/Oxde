@@ -521,12 +521,29 @@ final class Screens {
         ui.fit(Sim.WEAPON_NAMES[sim.weapon], cx + 88, bottom + 46, 19, main - 108, Ui.TEXT, Align.left);
         float ready = 1 - MathUtils.clamp(sim.fire / Math.max(.07f, Sim.WEAPON_INTERVALS[sim.weapon] * (sim.fireInterval / .23f)), 0, 1);
         ui.rect(cx + 14, bottom + 10, (main - 36) * ready, 6, tint);
+        String ammo = sim.reloading(sim.weapon)
+                ? "RELOADING  " + String.format(Locale.US, "%.1fs", sim.reloadRemaining[sim.weapon])
+                : "AMMO  " + sim.ammo[sim.weapon] + " / " + Sim.MAGAZINE_SIZES[sim.weapon];
+        ui.fit(ammo, cx + main / 2, bottom + 25, 14, main - 28,
+                sim.reloading(sim.weapon) ? Ui.AMBER : Ui.CYAN, Align.center);
         slot(cx + main, bottom, "POWER", "×" + String.format(Locale.US, "%.1f", sim.damageMultiplier), Ui.AMBER);
         slot(cx + main + 92, bottom, "RATE", "×" + String.format(Locale.US, "%.1f", .23f / sim.fireInterval), Ui.CYAN);
         slot(cx + main + 184, bottom, "LEVEL", String.valueOf(sim.level), Ui.VIOLET);
         float xp = MathUtils.clamp(sim.xp / Math.max(1f, sim.xpNeeded()), 0, 1);
         ui.rect(0, 0, ui.width, 9, a(Color.BLACK, .7f));
         ui.rect(0, 0, ui.width * xp, 9, Ui.CYAN);
+        if (game.state == State.PLAY) fireButton();
+    }
+
+    private void fireButton() {
+        float x = game.fireButtonX(), y = game.fireButtonY();
+        boolean pressed = game.firePressed();
+        Color accent = pressed ? Ui.AMBER : Ui.CYAN;
+        ui.circle(x, y, 66, a(Color.BLACK, .68f));
+        ui.circle(x, y, 58, a(accent, pressed ? .5f : .20f));
+        ui.ring(x, y, 62, 4, accent);
+        ui.text("FIRE", x, y + 2, 25, Ui.TEXT, Align.center);
+        ui.text("HOLD", x, y - 25, 13, accent, Align.center);
     }
 
     private void slot(float x, float y, String label, String value, Color accent) {
