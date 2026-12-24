@@ -177,17 +177,24 @@ jobs:
           if-no-files-found: error
       - name: Smoke test on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
-        timeout-minutes: 12
+        timeout-minutes: 15
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-boot-timeout: 360
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -wipe-data
           disable-animations: true
           script: |
-            adb install -r android/build/outputs/apk/debug/android-debug.apk
+            adb wait-for-device
+            BOOTED=0
+            for attempt in $(seq 1 60); do
+              if [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" = "1" ]; then BOOTED=1; break; fi
+              sleep 5
+            done
+            if [ "$BOOTED" != "1" ]; then adb devices -l; exit 1; fi
+            timeout 120 adb install -r android/build/outputs/apk/debug/android-debug.apk
             adb logcat -c
             adb shell monkey -p com.cosmicmisfits.game 1
             sleep 15
